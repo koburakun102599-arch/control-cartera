@@ -48,11 +48,34 @@
     .btn-back { background: #2c3034; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; }
     .btn-primary { background: #0d6efd; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; }
     .btn-warn { background: #ffc107; color: #000; border: none; padding: 10px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; }
-    .btn-success { background: #198754; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 8px; }
-    .btn-sec { background: #2c2c2e; color: #ddd; border: 1px solid #444; padding: 10px; border-radius: 8px; width: 100%; margin-top: 6px; }
+    .btn-success { background: #198754; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 8px; cursor: pointer; }
+    .btn-copy { background: #0d6efd; color: #fff; border: none; padding: 13px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 10px; font-size: 0.96rem; cursor: pointer; }
+    .btn-sec { background: #2c2c2e; color: #ddd; border: 1px solid #444; padding: 10px; border-radius: 8px; width: 100%; margin-top: 6px; cursor: pointer; }
     .btn-mini { background: #0d6efd; color: #fff; border: none; padding: 7px 11px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; }
     .btn-del-mini { background: none; border: 1px solid #dc3545; color: #ff6b6b; border-radius: 5px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; }
     
+    /* Sub-tabs Reportes Diarios */
+    .rep-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+    .rep-tab-btn {
+      background: #1c1c1e; border: 1px solid #333; color: #ccc; padding: 10px 6px;
+      border-radius: 9px; font-weight: bold; font-size: 0.82rem; cursor: pointer; text-align: center;
+    }
+    .rep-tab-btn.active { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+    .rep-subview { display: none; }
+    .rep-subview.active { display: block; }
+
+    /* Tablas compactas para Apertura */
+    .rep-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.84rem; }
+    .rep-table th { background: #252529; color: #9ec5fe; padding: 7px 5px; text-align: left; border-bottom: 1px solid #3a3a40; font-size: 0.78rem; }
+    .rep-table td { padding: 5px 4px; border-bottom: 1px solid #2a2a2e; vertical-align: middle; }
+    .rep-table input { margin: 0; padding: 7px 6px; font-size: 0.86rem; background: #141416; border: 1px solid #333; }
+    .calc-cell { font-weight: bold; color: #75b798; text-align: right; white-space: nowrap; padding-right: 4px !important; }
+    .preview-msg {
+      background: #141416; border: 1px solid #333; border-radius: 8px; padding: 12px;
+      font-family: monospace; font-size: 0.83rem; color: #e2e8f0; white-space: pre-wrap;
+      margin-top: 10px; line-height: 1.4;
+    }
+
     /* Botones Sí / No y Etiquetas */
     .yn-row { display: flex; gap: 10px; margin: 8px 0 12px; }
     .btn-yn {
@@ -154,7 +177,7 @@
         <button type="button" class="menu-card" onclick="irA('reportes', 'Reportes Diarios')">
           <span class="menu-icon">📊</span>
           <span class="menu-title">Reportes diarios</span>
-          <span class="menu-sub">Resumen del día</span>
+          <span class="menu-sub">Apertura, Compromiso, Avance</span>
         </button>
 
         <button type="button" class="menu-card" onclick="irA('claridad', 'Claridad de Pago')">
@@ -281,16 +304,268 @@
       </div>
     </div>
 
-    <!-- VISTA 5: REPORTES DIARIOS (BASE LISTA) -->
+    <!-- VISTA 5: REPORTES DIARIOS (3 SUB-VISTAS) -->
     <div id="view-reportes" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Control de Cartera')">← Regresar</button>
       </div>
-      <div class="card" style="border-left-color:#198754;">
-        <h4 style="margin:0 0 6px;">📊 Reportes Diarios</h4>
-        <p style="font-size:0.86rem; color:#bbb; margin:0;">
-          Sección lista para configurar tus métricas de cobro, visitas realizadas, compromisos y efectividad del día.
-        </p>
+
+      <div class="rep-tabs">
+        <button type="button" id="tabRepApertura" class="rep-tab-btn active" onclick="cambiarSubReporte('apertura')">Apertura 📊</button>
+        <button type="button" id="tabRepCompromiso" class="rep-tab-btn" onclick="cambiarSubReporte('compromiso')">Compromiso 💲</button>
+        <button type="button" id="tabRepAvance" class="rep-tab-btn" onclick="cambiarSubReporte('avance')">Avance 📜</button>
+      </div>
+
+      <!-- SUB-VISTA A: APERTURA -->
+      <div id="subrep-apertura" class="rep-subview active">
+        <div class="card">
+          <label style="margin-top:0; color:#6ea8fe; font-weight:bold;">1. Gerencia (GCC)</label>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th style="width:32%;">GCC</th>
+                <th style="width:24%;">Meta ($)</th>
+                <th style="width:24%;">Real ($)</th>
+                <th style="width:20%; text-align:right;">Alcance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="text" id="ap_gcc_nombre" value="PETO YUC" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="ap_gcc_meta" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="ap_gcc_real" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="ap_gcc_alcance">0.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="border-left-color:#198754;">
+          <label style="margin-top:0; color:#75b798; font-weight:bold;">2. Gestor Individual (GIC)</label>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th style="width:32%;">GIC (Nombre)</th>
+                <th style="width:24%;">Meta ($)</th>
+                <th style="width:24%;">Real ($)</th>
+                <th style="width:20%; text-align:right;">Alcance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="text" id="ap_gic_nombre" placeholder="Nombre GIC" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="ap_gic_meta" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="ap_gic_real" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="ap_gic_alcance">0.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="border-left-color:#ffc107;">
+          <label style="margin-top:0; color:#ffc107; font-weight:bold;">3. Cobranza por Segmento</label>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th style="width:22%;">Segmento</th>
+                <th style="width:26%;">Directo ($)</th>
+                <th style="width:26%;">Indirecto ($)</th>
+                <th style="width:26%; text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>1-2</b></td>
+                <td><input type="number" id="seg_12_dir" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="seg_12_ind" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="seg_12_tot">$0</td>
+              </tr>
+              <tr>
+                <td><b>3</b></td>
+                <td><input type="number" id="seg_3_dir" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="seg_3_ind" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="seg_3_tot">$0</td>
+              </tr>
+              <tr>
+                <td><b>4-6</b></td>
+                <td><input type="number" id="seg_46_dir" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="seg_46_ind" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="seg_46_tot">$0</td>
+              </tr>
+              <tr>
+                <td><b>7-9</b></td>
+                <td><input type="number" id="seg_79_dir" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td><input type="number" id="seg_79_ind" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="seg_79_tot">$0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="border-left-color:#0dcaf0;">
+          <label style="margin-top:0; color:#0dcaf0; font-weight:bold;">4. Efectividad (3 a 6 Semanas)</label>
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th style="width:36%;">Requerido ($)</th>
+                <th style="width:36%;">Suma 3-6 Sem</th>
+                <th style="width:28%; text-align:right;">Efectividad</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="number" id="ap_efec_req" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" style="text-align:left; padding-left:6px !important;" id="ap_efec_suma36">$0</td>
+                <td class="calc-cell" id="ap_efec_pct">0.0%</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <div style="flex:1;">
+              <label>Pase de cartera ($):</label>
+              <input type="number" id="ap_pase_cartera" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Solicitudes (#):</label>
+              <input type="number" id="ap_solicitudes" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-copy" onclick="copiarTextoReporte('apertura')">📋 Copiar Apertura</button>
+      </div>
+
+      <!-- SUB-VISTA B: COMPROMISO DEL DÍA -->
+      <div id="subrep-compromiso" class="rep-subview">
+        <div class="card" style="border-left-color:#ffc107;">
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label style="margin-top:0;">Semana:</label>
+              <input type="number" id="comp_semana" value="48" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label style="margin-top:0;">Días faltantes:</label>
+              <input type="number" id="comp_dias_falt" value="1" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1.2;">
+              <label style="margin-top:0;">Compromiso sem (%):</label>
+              <input type="number" id="comp_pct_sem" value="100" oninput="recalcularReportes()" />
+            </div>
+          </div>
+
+          <div style="font-size:0.8rem; color:#aaa; margin-top:6px;">
+            * Toma automáticamente Responsable, Meta y Real de <b>GIC</b> desde Apertura.
+          </div>
+
+          <div class="preview-msg" id="previewCompromisoTexto"></div>
+          <button type="button" class="btn-copy" onclick="copiarTextoReporte('compromiso')">📋 Copiar Compromiso del Día</button>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA C: REPORTE DE AVANCE -->
+      <div id="subrep-avance" class="rep-subview">
+        <div class="card" style="border-left-color:#198754;">
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label style="margin-top:0;">Número de semana:</label>
+              <input type="number" id="av_semana" value="48" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1.3;">
+              <label style="margin-top:0;">Región:</label>
+              <input type="text" id="av_region" value="Cancún 3" oninput="recalcularReportes()" />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>GCC:</label>
+              <input type="text" id="av_gcc" value="Peto" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>GIC (de Apertura):</label>
+              <input type="text" id="av_gic" placeholder="Nombre GIC" oninput="recalcularReportes()" />
+            </div>
+          </div>
+
+          <hr style="border-color:#333; margin:12px 0;">
+          <label style="color:#6ea8fe; font-weight:bold; margin-top:0;">Resumen General de Misiones</label>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>Misiones realizadas:</label>
+              <input type="number" id="av_mis_real" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Misiones efectivas:</label>
+              <input type="number" id="av_mis_efec" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+          <label>Cobranza en campo ($):</label>
+          <input type="number" id="av_cobranza_campo" placeholder="0" oninput="recalcularReportes()" />
+
+          <hr style="border-color:#333; margin:12px 0;">
+          <label style="color:#ffc107; font-weight:bold; margin-top:0;">Cuentas de 3 Semanas</label>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>M. Realizadas (#):</label>
+              <input type="number" id="av_3s_real" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>M. Cobradas (#):</label>
+              <input type="number" id="av_3s_cob" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Normalizadas (#):</label>
+              <input type="number" id="av_3s_norm" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>Saldo Recuperado ($):</label>
+              <input type="number" id="av_3s_saldo" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Monto Cobrado ($):</label>
+              <input type="number" id="av_3s_monto" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+
+          <hr style="border-color:#333; margin:12px 0;">
+          <label style="color:#fd7e14; font-weight:bold; margin-top:0;">Cuentas 6-7 Semanas</label>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>M. Realizadas (#):</label>
+              <input type="number" id="av_67s_real" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>M. Cobradas (#):</label>
+              <input type="number" id="av_67s_cob" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Normalizadas (#):</label>
+              <input type="number" id="av_67s_norm" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;">
+              <label>Saldo Recuperado ($):</label>
+              <input type="number" id="av_67s_saldo" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+            <div style="flex:1;">
+              <label>Monto Cobrado ($):</label>
+              <input type="number" id="av_67s_monto" placeholder="0" oninput="recalcularReportes()" />
+            </div>
+          </div>
+
+          <hr style="border-color:#333; margin:12px 0;">
+          <label style="color:#75b798; font-weight:bold; margin-top:0;">Clientes Gestionados:</label>
+          <div id="listaClientesAvance"></div>
+          <button type="button" class="btn-sec" onclick="agregarClienteAvance()">+ Añadir otro nombre</button>
+
+          <label style="margin-top:12px;">Vista previa del reporte:</label>
+          <div class="preview-msg" id="previewAvanceTexto"></div>
+          <button type="button" class="btn-copy" onclick="copiarTextoReporte('avance')">📋 Copiar Reporte de Avance</button>
+        </div>
       </div>
     </div>
 
@@ -517,13 +792,22 @@
       return d.toISOString().split('T')[0];
     }
 
+    function fechaLargaEspanol() {
+      const opciones = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      return new Date().toLocaleDateString('es-MX', opciones);
+    }
+
+    function formatearMoneda(n) {
+      const num = isNaN(n) ? 0 : n;
+      return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
     function sumarDiasISO(fechaStr, dias) {
       const base = new Date(fechaStr + 'T12:00:00');
       base.setDate(base.getDate() + dias);
       return base.toISOString().split('T')[0];
     }
 
-    // Verifica si una fecha objetivo ya está dentro de la ventana de 3 días antes (o ya venció)
     function estaEnVentana3Dias(fechaObjetivo) {
       if (!fechaObjetivo) return false;
       const limite = sumarDiasISO(hoyISO(), 3);
@@ -582,11 +866,343 @@
         llenarSelectClientes();
         renderPlanes();
       }
+      if (vista === 'reportes') {
+        cargarEstadoReportes();
+        recalcularReportes();
+      }
       actualizarResumenMenu();
     }
 
     function cerrarModal(id) {
       document.getElementById(id).style.display = 'none';
+    }
+
+    // ==========================================
+    // MÓDULO DE REPORTES DIARIOS (APERTURA, COMPROMISO, AVANCE)
+    // ==========================================
+    let clientesAvanceLista = [''];
+
+    function cambiarSubReporte(sub) {
+      document.querySelectorAll('.rep-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.rep-subview').forEach(v => v.classList.remove('active'));
+
+      if (sub === 'apertura') document.getElementById('tabRepApertura').classList.add('active');
+      if (sub === 'compromiso') document.getElementById('tabRepCompromiso').classList.add('active');
+      if (sub === 'avance') document.getElementById('tabRepAvance').classList.add('active');
+
+      document.getElementById('subrep-' + sub).classList.add('active');
+      recalcularReportes();
+    }
+
+    function renderClientesAvanceInputs() {
+      const cont = document.getElementById('listaClientesAvance');
+      cont.innerHTML = clientesAvanceLista.map((nombre, idx) => `
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:4px;">
+          <input type="text" value="${nombre.replace(/"/g, '&quot;')}" placeholder="Nombre del cliente ${idx + 1}"
+            oninput="actualizarNombreClienteAvance(${idx}, this.value)" style="margin:2px 0;" />
+          ${clientesAvanceLista.length > 1
+            ? `<button type="button" class="btn-del-mini" style="padding:10px 12px;" onclick="quitarClienteAvance(${idx})">✕</button>`
+            : ''}
+        </div>
+      `).join('');
+    }
+
+    function actualizarNombreClienteAvance(idx, val) {
+      clientesAvanceLista[idx] = val;
+      recalcularReportes();
+    }
+
+    function agregarClienteAvance() {
+      clientesAvanceLista.push('');
+      renderClientesAvanceInputs();
+      recalcularReportes();
+    }
+
+    function quitarClienteAvance(idx) {
+      clientesAvanceLista.splice(idx, 1);
+      if (clientesAvanceLista.length === 0) clientesAvanceLista = [''];
+      renderClientesAvanceInputs();
+      recalcularReportes();
+    }
+
+    function guardarEstadoReportes() {
+      const data = {
+        gccNombre: document.getElementById('ap_gcc_nombre').value,
+        gccMeta: document.getElementById('ap_gcc_meta').value,
+        gccReal: document.getElementById('ap_gcc_real').value,
+        gicNombre: document.getElementById('ap_gic_nombre').value,
+        gicMeta: document.getElementById('ap_gic_meta').value,
+        gicReal: document.getElementById('ap_gic_real').value,
+        s12Dir: document.getElementById('seg_12_dir').value,
+        s12Ind: document.getElementById('seg_12_ind').value,
+        s3Dir: document.getElementById('seg_3_dir').value,
+        s3Ind: document.getElementById('seg_3_ind').value,
+        s46Dir: document.getElementById('seg_46_dir').value,
+        s46Ind: document.getElementById('seg_46_ind').value,
+        s79Dir: document.getElementById('seg_79_dir').value,
+        s79Ind: document.getElementById('seg_79_ind').value,
+        efecReq: document.getElementById('ap_efec_req').value,
+        paseCartera: document.getElementById('ap_pase_cartera').value,
+        solicitudes: document.getElementById('ap_solicitudes').value,
+        compSemana: document.getElementById('comp_semana').value,
+        compDiasFalt: document.getElementById('comp_dias_falt').value,
+        compPctSem: document.getElementById('comp_pct_sem').value,
+        avSemana: document.getElementById('av_semana').value,
+        avRegion: document.getElementById('av_region').value,
+        avGcc: document.getElementById('av_gcc').value,
+        avGic: document.getElementById('av_gic').value,
+        avMisReal: document.getElementById('av_mis_real').value,
+        avMisEfec: document.getElementById('av_mis_efec').value,
+        avCobCampo: document.getElementById('av_cobranza_campo').value,
+        av3sReal: document.getElementById('av_3s_real').value,
+        av3sCob: document.getElementById('av_3s_cob').value,
+        av3sNorm: document.getElementById('av_3s_norm').value,
+        av3sSaldo: document.getElementById('av_3s_saldo').value,
+        av3sMonto: document.getElementById('av_3s_monto').value,
+        av67sReal: document.getElementById('av_67s_real').value,
+        av67sCob: document.getElementById('av_67s_cob').value,
+        av67sNorm: document.getElementById('av_67s_norm').value,
+        av67sSaldo: document.getElementById('av_67s_saldo').value,
+        av67sMonto: document.getElementById('av_67s_monto').value,
+        clientesAvance: clientesAvanceLista
+      };
+      localStorage.setItem('app_reportes_diarios', JSON.stringify(data));
+    }
+
+    function cargarEstadoReportes() {
+      const raw = localStorage.getItem('app_reportes_diarios');
+      if (!raw) {
+        renderClientesAvanceInputs();
+        return;
+      }
+      try {
+        const d = JSON.parse(raw);
+        if (d.gccNombre !== undefined) document.getElementById('ap_gcc_nombre').value = d.gccNombre;
+        if (d.gccMeta !== undefined) document.getElementById('ap_gcc_meta').value = d.gccMeta;
+        if (d.gccReal !== undefined) document.getElementById('ap_gcc_real').value = d.gccReal;
+        if (d.gicNombre !== undefined) document.getElementById('ap_gic_nombre').value = d.gicNombre;
+        if (d.gicMeta !== undefined) document.getElementById('ap_gic_meta').value = d.gicMeta;
+        if (d.gicReal !== undefined) document.getElementById('ap_gic_real').value = d.gicReal;
+        if (d.s12Dir !== undefined) document.getElementById('seg_12_dir').value = d.s12Dir;
+        if (d.s12Ind !== undefined) document.getElementById('seg_12_ind').value = d.s12Ind;
+        if (d.s3Dir !== undefined) document.getElementById('seg_3_dir').value = d.s3Dir;
+        if (d.s3Ind !== undefined) document.getElementById('seg_3_ind').value = d.s3Ind;
+        if (d.s46Dir !== undefined) document.getElementById('seg_46_dir').value = d.s46Dir;
+        if (d.s46Ind !== undefined) document.getElementById('seg_46_ind').value = d.s46Ind;
+        if (d.s79Dir !== undefined) document.getElementById('seg_79_dir').value = d.s79Dir;
+        if (d.s79Ind !== undefined) document.getElementById('seg_79_ind').value = d.s79Ind;
+        if (d.efecReq !== undefined) document.getElementById('ap_efec_req').value = d.efecReq;
+        if (d.paseCartera !== undefined) document.getElementById('ap_pase_cartera').value = d.paseCartera;
+        if (d.solicitudes !== undefined) document.getElementById('ap_solicitudes').value = d.solicitudes;
+        if (d.compSemana !== undefined) document.getElementById('comp_semana').value = d.compSemana;
+        if (d.compDiasFalt !== undefined) document.getElementById('comp_dias_falt').value = d.compDiasFalt;
+        if (d.compPctSem !== undefined) document.getElementById('comp_pct_sem').value = d.compPctSem;
+        if (d.avSemana !== undefined) document.getElementById('av_semana').value = d.avSemana;
+        if (d.avRegion !== undefined) document.getElementById('av_region').value = d.avRegion;
+        if (d.avGcc !== undefined) document.getElementById('av_gcc').value = d.avGcc;
+        if (d.avGic !== undefined) document.getElementById('av_gic').value = d.avGic;
+        if (d.avMisReal !== undefined) document.getElementById('av_mis_real').value = d.avMisReal;
+        if (d.avMisEfec !== undefined) document.getElementById('av_mis_efec').value = d.avMisEfec;
+        if (d.avCobCampo !== undefined) document.getElementById('av_cobranza_campo').value = d.avCobCampo;
+        if (d.av3sReal !== undefined) document.getElementById('av_3s_real').value = d.av3sReal;
+        if (d.av3sCob !== undefined) document.getElementById('av_3s_cob').value = d.av3sCob;
+        if (d.av3sNorm !== undefined) document.getElementById('av_3s_norm').value = d.av3sNorm;
+        if (d.av3sSaldo !== undefined) document.getElementById('av_3s_saldo').value = d.av3sSaldo;
+        if (d.av3sMonto !== undefined) document.getElementById('av_3s_monto').value = d.av3sMonto;
+        if (d.av67sReal !== undefined) document.getElementById('av_67s_real').value = d.av67sReal;
+        if (d.av67sCob !== undefined) document.getElementById('av_67s_cob').value = d.av67sCob;
+        if (d.av67sNorm !== undefined) document.getElementById('av_67s_norm').value = d.av67sNorm;
+        if (d.av67sSaldo !== undefined) document.getElementById('av_67s_saldo').value = d.av67sSaldo;
+        if (d.av67sMonto !== undefined) document.getElementById('av_67s_monto').value = d.av67sMonto;
+        if (Array.isArray(d.clientesAvance) && d.clientesAvance.length > 0) {
+          clientesAvanceLista = d.clientesAvance;
+        }
+      } catch (e) {}
+      renderClientesAvanceInputs();
+    }
+
+    function recalcularReportes() {
+      // 1. GCC y GIC
+      const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
+      const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
+      const gccAlc = gccMeta > 0 ? ((gccReal / gccMeta) * 100).toFixed(1) : '0.0';
+      document.getElementById('ap_gcc_alcance').textContent = gccAlc + '%';
+
+      const gicNombre = document.getElementById('ap_gic_nombre').value.trim();
+      const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
+      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+      const gicAlc = gicMeta > 0 ? ((gicReal / gicMeta) * 100).toFixed(1) : '0.0';
+      document.getElementById('ap_gic_alcance').textContent = gicAlc + '%';
+
+      // Sincronizar nombre GIC hacia Reporte de Avance si está vacío o coincide
+      const avGicInput = document.getElementById('av_gic');
+      if (gicNombre && (!avGicInput.dataset.manual || !avGicInput.value.trim())) {
+        avGicInput.value = gicNombre;
+      }
+
+      // 2. Segmentos
+      const t12 = (parseFloat(document.getElementById('seg_12_dir').value) || 0) + (parseFloat(document.getElementById('seg_12_ind').value) || 0);
+      const t3  = (parseFloat(document.getElementById('seg_3_dir').value) || 0)  + (parseFloat(document.getElementById('seg_3_ind').value) || 0);
+      const t46 = (parseFloat(document.getElementById('seg_46_dir').value) || 0) + (parseFloat(document.getElementById('seg_46_ind').value) || 0);
+      const t79 = (parseFloat(document.getElementById('seg_79_dir').value) || 0) + (parseFloat(document.getElementById('seg_79_ind').value) || 0);
+
+      document.getElementById('seg_12_tot').textContent = formatearMoneda(t12);
+      document.getElementById('seg_3_tot').textContent  = formatearMoneda(t3);
+      document.getElementById('seg_46_tot').textContent = formatearMoneda(t46);
+      document.getElementById('seg_79_tot').textContent = formatearMoneda(t79);
+
+      // 3. Efectividad (3-6 semanas)
+      const suma36 = t3 + t46;
+      const req = parseFloat(document.getElementById('ap_efec_req').value) || 0;
+      const efecPct = req > 0 ? ((suma36 / req) * 100).toFixed(1) : '0.0';
+      document.getElementById('ap_efec_suma36').textContent = formatearMoneda(suma36);
+      document.getElementById('ap_efec_pct').textContent = efecPct + '%';
+
+      // 4. Vista previa Compromiso del día
+      document.getElementById('previewCompromisoTexto').textContent = construirTextoCompromiso();
+
+      // 5. Vista previa Reporte de avance
+      document.getElementById('previewAvanceTexto').textContent = construirTextoAvance();
+
+      guardarEstadoReportes();
+    }
+
+    function construirTextoApertura() {
+      const gccNom = document.getElementById('ap_gcc_nombre').value.trim() || 'PETO YUC';
+      const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
+      const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
+      const gccAlc = document.getElementById('ap_gcc_alcance').textContent;
+
+      const gicNom = document.getElementById('ap_gic_nombre').value.trim() || 'GIC';
+      const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
+      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+      const gicAlc = document.getElementById('ap_gic_alcance').textContent;
+
+      const d12 = parseFloat(document.getElementById('seg_12_dir').value) || 0;
+      const i12 = parseFloat(document.getElementById('seg_12_ind').value) || 0;
+      const d3  = parseFloat(document.getElementById('seg_3_dir').value) || 0;
+      const i3  = parseFloat(document.getElementById('seg_3_ind').value) || 0;
+      const d46 = parseFloat(document.getElementById('seg_46_dir').value) || 0;
+      const i46 = parseFloat(document.getElementById('seg_46_ind').value) || 0;
+      const d79 = parseFloat(document.getElementById('seg_79_dir').value) || 0;
+      const i79 = parseFloat(document.getElementById('seg_79_ind').value) || 0;
+
+      const req = parseFloat(document.getElementById('ap_efec_req').value) || 0;
+      const suma36 = (d3 + i3) + (d46 + i46);
+      const efecPct = document.getElementById('ap_efec_pct').textContent;
+      const pase = parseFloat(document.getElementById('ap_pase_cartera').value) || 0;
+      const sol = document.getElementById('ap_solicitudes').value || '0';
+
+      return `*APERTURA 📊 — ${fechaLargaEspanol()}*\n\n` +
+        `*GCC:* ${gccNom}\n` +
+        `Meta: ${formatearMoneda(gccMeta)} | Real: ${formatearMoneda(gccReal)} | Alcance: *${gccAlc}*\n\n` +
+        `*GIC:* ${gicNom}\n` +
+        `Meta: ${formatearMoneda(gicMeta)} | Real: ${formatearMoneda(gicReal)} | Alcance: *${gicAlc}*\n\n` +
+        `*Segmentos (Dir / Ind / Total):*\n` +
+        `• 1-2: ${formatearMoneda(d12)} / ${formatearMoneda(i12)} / *${formatearMoneda(d12 + i12)}*\n` +
+        `• 3: ${formatearMoneda(d3)} / ${formatearMoneda(i3)} / *${formatearMoneda(d3 + i3)}*\n` +
+        `• 4-6: ${formatearMoneda(d46)} / ${formatearMoneda(i46)} / *${formatearMoneda(d46 + i46)}*\n` +
+        `• 7-9: ${formatearMoneda(d79)} / ${formatearMoneda(i79)} / *${formatearMoneda(d79 + i79)}*\n\n` +
+        `*Efectividad (3-6 sem):*\n` +
+        `Requerido: ${formatearMoneda(req)} | Cobrado 3-6: ${formatearMoneda(suma36)} | Efectividad: *${efecPct}*\n\n` +
+        `*Pase de cartera:* ${formatearMoneda(pase)}\n` +
+        `*Solicitudes:* ${sol}`;
+    }
+
+    function construirTextoCompromiso() {
+      const semana = document.getElementById('comp_semana').value || '48';
+      const diasFalt = Math.max(1, parseFloat(document.getElementById('comp_dias_falt').value) || 1);
+      const pctSem = parseFloat(document.getElementById('comp_pct_sem').value) || 0;
+
+      const responsable = document.getElementById('ap_gic_nombre').value.trim() || 'Sin nombre GIC';
+      const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
+      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+
+      // Fórmula: ((Meta * %compromiso) - Real) / días faltantes
+      const metaObjetivo = gicMeta * (pctSem / 100);
+      const compromisoDia = Math.max(0, (metaObjetivo - gicReal) / diasFalt);
+
+      return `*COMPROMISO DEL DIA*\n` +
+        `*Semana:* ${semana}\n` +
+        `*Fecha:* ${fechaLargaEspanol()}\n` +
+        `*RESPONSABLE:* ${responsable}\n\n` +
+        `*APERTURA:* ${formatearMoneda(gicReal)}\n` +
+        `*COMPROMISO:* ${formatearMoneda(compromisoDia)}`;
+    }
+
+    function construirTextoAvance() {
+      const semana = document.getElementById('av_semana').value || '48';
+      const region = document.getElementById('av_region').value.trim() || 'Cancún 3';
+      const gcc = document.getElementById('av_gcc').value.trim() || 'Peto';
+      const gic = document.getElementById('av_gic').value.trim() || document.getElementById('ap_gic_nombre').value.trim() || '';
+
+      const misReal = document.getElementById('av_mis_real').value || '0';
+      const misEfec = document.getElementById('av_mis_efec').value || '0';
+      const cobCampo = formatearMoneda(parseFloat(document.getElementById('av_cobranza_campo').value) || 0);
+
+      const s3Real = document.getElementById('av_3s_real').value || '0';
+      const s3Cob = document.getElementById('av_3s_cob').value || '0';
+      const s3Norm = document.getElementById('av_3s_norm').value || '0';
+      const s3Saldo = formatearMoneda(parseFloat(document.getElementById('av_3s_saldo').value) || 0);
+      const s3Monto = formatearMoneda(parseFloat(document.getElementById('av_3s_monto').value) || 0);
+
+      const s67Real = document.getElementById('av_67s_real').value || '0';
+      const s67Cob = document.getElementById('av_67s_cob').value || '0';
+      const s67Norm = document.getElementById('av_67s_norm').value || '0';
+      const s67Saldo = formatearMoneda(parseFloat(document.getElementById('av_67s_saldo').value) || 0);
+      const s67Monto = formatearMoneda(parseFloat(document.getElementById('av_67s_monto').value) || 0);
+
+      const nombresValidos = clientesAvanceLista.map(n => n.trim()).filter(Boolean);
+      const bloqueClientes = nombresValidos.length > 0
+        ? nombresValidos.map(n => `• ${n}`).join('\n')
+        : '• Sin clientes registrados';
+
+      return `Reporte de tareas - ${fechaLargaEspanol()}\n` +
+        `Número de semana: ${semana}\n\n` +
+        `Región: *${region}*\n` +
+        `GCC: *${gcc}*\n` +
+        `GIC: ${gic}\n\n` +
+        `*Misiones realizadas:* ${misReal}\n` +
+        `*Misiones Efectivas:* ${misEfec}\n` +
+        `*Cobranza en campo:* ${cobCampo}\n\n` +
+        `Cuentas de 3 Semanas\n` +
+        `*Misiones Realizadas:* ${s3Real}\n` +
+        `*Misiones Cobradas:* ${s3Cob}\n` +
+        `*Misiones Normalizadas:* ${s3Norm}\n` +
+        `*Saldo Recuperado:* ${s3Saldo}\n` +
+        `*Monto Cobrado:* ${s3Monto}\n\n` +
+        `Cuentas 6-7 Semanas\n` +
+        `*Misiones Realizadas:* ${s67Real}\n` +
+        `*Misiones Cobradas:* ${s67Cob}\n` +
+        `*Misiones Normalizadas:* ${s67Norm}\n` +
+        `*Saldo Recuperado:* ${s67Saldo}\n` +
+        `*Monto Cobrado:* ${s67Monto}\n\n` +
+        `*Nombre del Cliente:*\n${bloqueClientes}`;
+    }
+
+    function copiarTextoReporte(tipo) {
+      let texto = '';
+      if (tipo === 'apertura') texto = construirTextoApertura();
+      if (tipo === 'compromiso') texto = construirTextoCompromiso();
+      if (tipo === 'avance') texto = construirTextoAvance();
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(() => {
+          alert('✅ Reporte copiado al portapapeles.');
+        }).catch(() => copiarFallback(texto));
+      } else {
+        copiarFallback(texto);
+      }
+    }
+
+    function copiarFallback(texto) {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      alert('✅ Reporte copiado al portapapeles.');
     }
 
     // ==========================================
@@ -1233,7 +1849,6 @@
       const cont = document.getElementById('contenedorRuta');
       let html = '';
 
-      // A) Planes de pago por gestionar (prioridad máxima: si tiene compromiso, sale desde 3 días antes; si no, cuando llega/vence su cuota)
       const planesUrgentes = planes.filter(p => {
         if (p.liquidado) return false;
         const prox = obtenerProximoPagoPendiente(p);
@@ -1280,7 +1895,6 @@
         }).join('');
       }
 
-      // B) Compromisos Esporádicos y Avisos de Localización (solo salen desde 3 días antes de la fecha pactada)
       const espActivos = esporadicos.filter(e => {
         if (e.cobrada) return false;
         const esLoc = e.subtipo === 'localizacion';
@@ -1333,10 +1947,6 @@
         }).join('');
       }
 
-      // C) Clientes filtrados del Excel en atraso:
-      // 1) Se excluyen los que ya tienen Plan de Pago activo (tienen prioridad en Plan de Pago).
-      // 2) Si tienen compromiso generado, no salen hasta 3 días antes del compromiso.
-      // 3) Se quitan cuando saldoRestante <= 0.
       const cusConPlan = obtenerSetCUsConPlanActivo();
       const excelPendientes = rutaFiltrada.filter(c => {
         if (cusConPlan.has(String(c.cu).trim())) return false;
@@ -1824,7 +2434,8 @@
         planes,
         rutaFiltrada,
         esporadicos,
-        historialVisitasGlobal
+        historialVisitasGlobal,
+        reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}')
       }, null, 2);
       const blob = new Blob([data], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1845,6 +2456,9 @@
           if (Array.isArray(data.rutaFiltrada)) rutaFiltrada = data.rutaFiltrada;
           if (Array.isArray(data.esporadicos)) esporadicos = data.esporadicos;
           if (Array.isArray(data.historialVisitasGlobal)) historialVisitasGlobal = data.historialVisitasGlobal;
+          if (data.reportesDiarios) {
+            localStorage.setItem('app_reportes_diarios', JSON.stringify(data.reportesDiarios));
+          }
 
           localStorage.setItem('app_clientes', JSON.stringify(clientes));
           localStorage.setItem('app_planes', JSON.stringify(planes));
@@ -1862,6 +2476,7 @@
     }
 
     llenarOpcionesHoras();
+    cargarEstadoReportes();
     actualizarResumenMenu();
   </script>
 </body>
