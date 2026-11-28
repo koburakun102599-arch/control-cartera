@@ -341,13 +341,13 @@
         </div>
 
         <div class="card" style="border-left-color:#198754;">
-          <label style="margin-top:0; color:#75b798; font-weight:bold;">2. Gestor Individual (GIC)</label>
+          <label style="margin-top:0; color:#75b798; font-weight:bold;">2. Gestor Individual (GIC) — Real = Suma de Segmentos</label>
           <table class="rep-table">
             <thead>
               <tr>
                 <th style="width:32%;">GIC (Nombre)</th>
                 <th style="width:24%;">Meta ($)</th>
-                <th style="width:24%;">Real ($)</th>
+                <th style="width:24%; text-align:right;">Real ($)</th>
                 <th style="width:20%; text-align:right;">Alcance</th>
               </tr>
             </thead>
@@ -355,7 +355,7 @@
               <tr>
                 <td><input type="text" id="ap_gic_nombre" placeholder="Nombre GIC" oninput="recalcularReportes()" /></td>
                 <td><input type="number" id="ap_gic_meta" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td><input type="number" id="ap_gic_real" placeholder="0" oninput="recalcularReportes()" /></td>
+                <td class="calc-cell" id="ap_gic_real_calc">$0.00</td>
                 <td class="calc-cell" id="ap_gic_alcance">0.0%</td>
               </tr>
             </tbody>
@@ -378,25 +378,25 @@
                 <td><b>1-2</b></td>
                 <td><input type="number" id="seg_12_dir" placeholder="0" oninput="recalcularReportes()" /></td>
                 <td><input type="number" id="seg_12_ind" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td class="calc-cell" id="seg_12_tot">$0</td>
+                <td class="calc-cell" id="seg_12_tot">$0.00</td>
               </tr>
               <tr>
                 <td><b>3</b></td>
                 <td><input type="number" id="seg_3_dir" placeholder="0" oninput="recalcularReportes()" /></td>
                 <td><input type="number" id="seg_3_ind" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td class="calc-cell" id="seg_3_tot">$0</td>
+                <td class="calc-cell" id="seg_3_tot">$0.00</td>
               </tr>
               <tr>
                 <td><b>4-6</b></td>
                 <td><input type="number" id="seg_46_dir" placeholder="0" oninput="recalcularReportes()" /></td>
                 <td><input type="number" id="seg_46_ind" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td class="calc-cell" id="seg_46_tot">$0</td>
+                <td class="calc-cell" id="seg_46_tot">$0.00</td>
               </tr>
               <tr>
                 <td><b>7-9</b></td>
                 <td><input type="number" id="seg_79_dir" placeholder="0" oninput="recalcularReportes()" /></td>
                 <td><input type="number" id="seg_79_ind" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td class="calc-cell" id="seg_79_tot">$0</td>
+                <td class="calc-cell" id="seg_79_tot">$0.00</td>
               </tr>
             </tbody>
           </table>
@@ -415,7 +415,7 @@
             <tbody>
               <tr>
                 <td><input type="number" id="ap_efec_req" placeholder="0" oninput="recalcularReportes()" /></td>
-                <td class="calc-cell" style="text-align:left; padding-left:6px !important;" id="ap_efec_suma36">$0</td>
+                <td class="calc-cell" style="text-align:left; padding-left:6px !important;" id="ap_efec_suma36">$0.00</td>
                 <td class="calc-cell" id="ap_efec_pct">0.0%</td>
               </tr>
             </tbody>
@@ -455,7 +455,7 @@
           </div>
 
           <div style="font-size:0.8rem; color:#aaa; margin-top:6px;">
-            * Toma automáticamente Responsable, Meta y Real de <b>GIC</b> desde Apertura.
+            * Toma automáticamente Responsable, Meta y Real (suma de segmentos) de <b>GIC</b> desde Apertura.
           </div>
 
           <div class="preview-msg" id="previewCompromisoTexto"></div>
@@ -925,6 +925,14 @@
       recalcularReportes();
     }
 
+    function obtenerSumaSegmentos() {
+      const t12 = (parseFloat(document.getElementById('seg_12_dir').value) || 0) + (parseFloat(document.getElementById('seg_12_ind').value) || 0);
+      const t3  = (parseFloat(document.getElementById('seg_3_dir').value) || 0)  + (parseFloat(document.getElementById('seg_3_ind').value) || 0);
+      const t46 = (parseFloat(document.getElementById('seg_46_dir').value) || 0) + (parseFloat(document.getElementById('seg_46_ind').value) || 0);
+      const t79 = (parseFloat(document.getElementById('seg_79_dir').value) || 0) + (parseFloat(document.getElementById('seg_79_ind').value) || 0);
+      return { t12, t3, t46, t79, totalGeneral: t12 + t3 + t46 + t79 };
+    }
+
     function guardarEstadoReportes() {
       const data = {
         gccNombre: document.getElementById('ap_gcc_nombre').value,
@@ -932,7 +940,6 @@
         gccReal: document.getElementById('ap_gcc_real').value,
         gicNombre: document.getElementById('ap_gic_nombre').value,
         gicMeta: document.getElementById('ap_gic_meta').value,
-        gicReal: document.getElementById('ap_gic_real').value,
         s12Dir: document.getElementById('seg_12_dir').value,
         s12Ind: document.getElementById('seg_12_ind').value,
         s3Dir: document.getElementById('seg_3_dir').value,
@@ -982,7 +989,6 @@
         if (d.gccReal !== undefined) document.getElementById('ap_gcc_real').value = d.gccReal;
         if (d.gicNombre !== undefined) document.getElementById('ap_gic_nombre').value = d.gicNombre;
         if (d.gicMeta !== undefined) document.getElementById('ap_gic_meta').value = d.gicMeta;
-        if (d.gicReal !== undefined) document.getElementById('ap_gic_real').value = d.gicReal;
         if (d.s12Dir !== undefined) document.getElementById('seg_12_dir').value = d.s12Dir;
         if (d.s12Ind !== undefined) document.getElementById('seg_12_ind').value = d.s12Ind;
         if (d.s3Dir !== undefined) document.getElementById('seg_3_dir').value = d.s3Dir;
@@ -1022,7 +1028,14 @@
     }
 
     function recalcularReportes() {
-      // 1. GCC y GIC
+      // 1. Segmentos primero para calcular el Real automático del GIC
+      const segs = obtenerSumaSegmentos();
+      document.getElementById('seg_12_tot').textContent = formatearMoneda(segs.t12);
+      document.getElementById('seg_3_tot').textContent  = formatearMoneda(segs.t3);
+      document.getElementById('seg_46_tot').textContent = formatearMoneda(segs.t46);
+      document.getElementById('seg_79_tot').textContent = formatearMoneda(segs.t79);
+
+      // 2. GCC y GIC (Real GIC = suma total de todos los segmentos)
       const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
       const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
       const gccAlc = gccMeta > 0 ? ((gccReal / gccMeta) * 100).toFixed(1) : '0.0';
@@ -1030,29 +1043,19 @@
 
       const gicNombre = document.getElementById('ap_gic_nombre').value.trim();
       const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
-      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+      const gicReal = segs.totalGeneral;
       const gicAlc = gicMeta > 0 ? ((gicReal / gicMeta) * 100).toFixed(1) : '0.0';
+      document.getElementById('ap_gic_real_calc').textContent = formatearMoneda(gicReal);
       document.getElementById('ap_gic_alcance').textContent = gicAlc + '%';
 
-      // Sincronizar nombre GIC hacia Reporte de Avance si está vacío o coincide
+      // Sincronizar nombre GIC hacia Reporte de Avance si está vacío
       const avGicInput = document.getElementById('av_gic');
       if (gicNombre && (!avGicInput.dataset.manual || !avGicInput.value.trim())) {
         avGicInput.value = gicNombre;
       }
 
-      // 2. Segmentos
-      const t12 = (parseFloat(document.getElementById('seg_12_dir').value) || 0) + (parseFloat(document.getElementById('seg_12_ind').value) || 0);
-      const t3  = (parseFloat(document.getElementById('seg_3_dir').value) || 0)  + (parseFloat(document.getElementById('seg_3_ind').value) || 0);
-      const t46 = (parseFloat(document.getElementById('seg_46_dir').value) || 0) + (parseFloat(document.getElementById('seg_46_ind').value) || 0);
-      const t79 = (parseFloat(document.getElementById('seg_79_dir').value) || 0) + (parseFloat(document.getElementById('seg_79_ind').value) || 0);
-
-      document.getElementById('seg_12_tot').textContent = formatearMoneda(t12);
-      document.getElementById('seg_3_tot').textContent  = formatearMoneda(t3);
-      document.getElementById('seg_46_tot').textContent = formatearMoneda(t46);
-      document.getElementById('seg_79_tot').textContent = formatearMoneda(t79);
-
       // 3. Efectividad (3-6 semanas)
-      const suma36 = t3 + t46;
+      const suma36 = segs.t3 + segs.t46;
       const req = parseFloat(document.getElementById('ap_efec_req').value) || 0;
       const efecPct = req > 0 ? ((suma36 / req) * 100).toFixed(1) : '0.0';
       document.getElementById('ap_efec_suma36').textContent = formatearMoneda(suma36);
@@ -1068,6 +1071,7 @@
     }
 
     function construirTextoApertura() {
+      const segs = obtenerSumaSegmentos();
       const gccNom = document.getElementById('ap_gcc_nombre').value.trim() || 'PETO YUC';
       const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
       const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
@@ -1075,7 +1079,7 @@
 
       const gicNom = document.getElementById('ap_gic_nombre').value.trim() || 'GIC';
       const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
-      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+      const gicReal = segs.totalGeneral;
       const gicAlc = document.getElementById('ap_gic_alcance').textContent;
 
       const d12 = parseFloat(document.getElementById('seg_12_dir').value) || 0;
@@ -1088,46 +1092,46 @@
       const i79 = parseFloat(document.getElementById('seg_79_ind').value) || 0;
 
       const req = parseFloat(document.getElementById('ap_efec_req').value) || 0;
-      const suma36 = (d3 + i3) + (d46 + i46);
+      const suma36 = segs.t3 + segs.t46;
       const efecPct = document.getElementById('ap_efec_pct').textContent;
       const pase = parseFloat(document.getElementById('ap_pase_cartera').value) || 0;
       const sol = document.getElementById('ap_solicitudes').value || '0';
 
-      return `*APERTURA 📊 — ${fechaLargaEspanol()}*\n\n` +
-        `*GCC:* ${gccNom}\n` +
-        `Meta: ${formatearMoneda(gccMeta)} | Real: ${formatearMoneda(gccReal)} | Alcance: *${gccAlc}*\n\n` +
-        `*GIC:* ${gicNom}\n` +
-        `Meta: ${formatearMoneda(gicMeta)} | Real: ${formatearMoneda(gicReal)} | Alcance: *${gicAlc}*\n\n` +
-        `*Segmentos (Dir / Ind / Total):*\n` +
-        `• 1-2: ${formatearMoneda(d12)} / ${formatearMoneda(i12)} / *${formatearMoneda(d12 + i12)}*\n` +
-        `• 3: ${formatearMoneda(d3)} / ${formatearMoneda(i3)} / *${formatearMoneda(d3 + i3)}*\n` +
-        `• 4-6: ${formatearMoneda(d46)} / ${formatearMoneda(i46)} / *${formatearMoneda(d46 + i46)}*\n` +
-        `• 7-9: ${formatearMoneda(d79)} / ${formatearMoneda(i79)} / *${formatearMoneda(d79 + i79)}*\n\n` +
-        `*Efectividad (3-6 sem):*\n` +
-        `Requerido: ${formatearMoneda(req)} | Cobrado 3-6: ${formatearMoneda(suma36)} | Efectividad: *${efecPct}*\n\n` +
-        `*Pase de cartera:* ${formatearMoneda(pase)}\n` +
-        `*Solicitudes:* ${sol}`;
+      return `**APERTURA 📊 — ${fechaLargaEspanol()}**\n\n` +
+        `**GCC:** ${gccNom}\n` +
+        `Meta: ${formatearMoneda(gccMeta)} | Real: ${formatearMoneda(gccReal)} | Alcance: **${gccAlc}**\n\n` +
+        `**GIC:** ${gicNom}\n` +
+        `Meta: ${formatearMoneda(gicMeta)} | Real: ${formatearMoneda(gicReal)} | Alcance: **${gicAlc}**\n\n` +
+        `**Segmentos (Dir / Ind / Total):**\n` +
+        `• 1-2: ${formatearMoneda(d12)} / ${formatearMoneda(i12)} / **${formatearMoneda(segs.t12)}**\n` +
+        `• 3: ${formatearMoneda(d3)} / ${formatearMoneda(i3)} / **${formatearMoneda(segs.t3)}**\n` +
+        `• 4-6: ${formatearMoneda(d46)} / ${formatearMoneda(i46)} / **${formatearMoneda(segs.t46)}**\n` +
+        `• 7-9: ${formatearMoneda(d79)} / ${formatearMoneda(i79)} / **${formatearMoneda(segs.t79)}**\n\n` +
+        `**Efectividad (3-6 sem):**\n` +
+        `Requerido: ${formatearMoneda(req)} | Cobrado 3-6: ${formatearMoneda(suma36)} | Efectividad: **${efecPct}**\n\n` +
+        `**Pase de cartera:** ${formatearMoneda(pase)}\n` +
+        `**Solicitudes:** ${sol}`;
     }
 
     function construirTextoCompromiso() {
+      const segs = obtenerSumaSegmentos();
       const semana = document.getElementById('comp_semana').value || '48';
       const diasFalt = Math.max(1, parseFloat(document.getElementById('comp_dias_falt').value) || 1);
       const pctSem = parseFloat(document.getElementById('comp_pct_sem').value) || 0;
 
       const responsable = document.getElementById('ap_gic_nombre').value.trim() || 'Sin nombre GIC';
       const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
-      const gicReal = parseFloat(document.getElementById('ap_gic_real').value) || 0;
+      const gicReal = segs.totalGeneral;
 
-      // Fórmula: ((Meta * %compromiso) - Real) / días faltantes
       const metaObjetivo = gicMeta * (pctSem / 100);
       const compromisoDia = Math.max(0, (metaObjetivo - gicReal) / diasFalt);
 
-      return `*COMPROMISO DEL DIA*\n` +
-        `*Semana:* ${semana}\n` +
-        `*Fecha:* ${fechaLargaEspanol()}\n` +
-        `*RESPONSABLE:* ${responsable}\n\n` +
-        `*APERTURA:* ${formatearMoneda(gicReal)}\n` +
-        `*COMPROMISO:* ${formatearMoneda(compromisoDia)}`;
+      return `**COMPROMISO DEL DIA**\n` +
+        `**Semana:** ${semana}\n` +
+        `**Fecha:** ${fechaLargaEspanol()}\n` +
+        `**RESPONSABLE:** ${responsable}\n\n` +
+        `**APERTURA:** ${formatearMoneda(gicReal)}\n` +
+        `**COMPROMISO:** ${formatearMoneda(compromisoDia)}`;
     }
 
     function construirTextoAvance() {
@@ -1159,25 +1163,25 @@
 
       return `Reporte de tareas - ${fechaLargaEspanol()}\n` +
         `Número de semana: ${semana}\n\n` +
-        `Región: *${region}*\n` +
-        `GCC: *${gcc}*\n` +
+        `Región: **${region}**\n` +
+        `GCC: **${gcc}**\n` +
         `GIC: ${gic}\n\n` +
-        `*Misiones realizadas:* ${misReal}\n` +
-        `*Misiones Efectivas:* ${misEfec}\n` +
-        `*Cobranza en campo:* ${cobCampo}\n\n` +
+        `**Misiones realizadas:** ${misReal}\n` +
+        `**Misiones Efectivas:** ${misEfec}\n` +
+        `**Cobranza en campo:** ${cobCampo}\n\n` +
         `Cuentas de 3 Semanas\n` +
-        `*Misiones Realizadas:* ${s3Real}\n` +
-        `*Misiones Cobradas:* ${s3Cob}\n` +
-        `*Misiones Normalizadas:* ${s3Norm}\n` +
-        `*Saldo Recuperado:* ${s3Saldo}\n` +
-        `*Monto Cobrado:* ${s3Monto}\n\n` +
+        `**Misiones Realizadas:** ${s3Real}\n` +
+        `**Misiones Cobradas:** ${s3Cob}\n` +
+        `**Misiones Normalizadas:** ${s3Norm}\n` +
+        `**Saldo Recuperado:** ${s3Saldo}\n` +
+        `**Monto Cobrado:** ${s3Monto}\n\n` +
         `Cuentas 6-7 Semanas\n` +
-        `*Misiones Realizadas:* ${s67Real}\n` +
-        `*Misiones Cobradas:* ${s67Cob}\n` +
-        `*Misiones Normalizadas:* ${s67Norm}\n` +
-        `*Saldo Recuperado:* ${s67Saldo}\n` +
-        `*Monto Cobrado:* ${s67Monto}\n\n` +
-        `*Nombre del Cliente:*\n${bloqueClientes}`;
+        `**Misiones Realizadas:** ${s67Real}\n` +
+        `**Misiones Cobradas:** ${s67Cob}\n` +
+        `**Misiones Normalizadas:** ${s67Norm}\n` +
+        `**Saldo Recuperado:** ${s67Saldo}\n` +
+        `**Monto Cobrado:** ${s67Monto}\n\n` +
+        `**Nombre del Cliente:**\n${bloqueClientes}`;
     }
 
     function copiarTextoReporte(tipo) {
