@@ -45,14 +45,15 @@
 
     /* Botones y Formularios */
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .btn-back { background: #2c3034; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; }
-    .btn-primary { background: #0d6efd; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; }
-    .btn-warn { background: #ffc107; color: #000; border: none; padding: 10px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; }
+    .btn-back { background: #2c3034; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-primary { background: #0d6efd; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-warn { background: #ffc107; color: #000; border: none; padding: 10px 12px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
     .btn-success { background: #198754; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 8px; cursor: pointer; }
     .btn-copy { background: #0d6efd; color: #fff; border: none; padding: 13px; border-radius: 8px; font-weight: bold; width: 100%; margin-top: 10px; font-size: 0.96rem; cursor: pointer; }
+    .btn-corte { background: #fd7e14; color: #000; border: none; padding: 14px; border-radius: 10px; font-weight: bold; width: 100%; margin-top: 14px; font-size: 1rem; cursor: pointer; }
     .btn-sec { background: #2c2c2e; color: #ddd; border: 1px solid #444; padding: 10px; border-radius: 8px; width: 100%; margin-top: 6px; cursor: pointer; }
     .btn-gps { background: #0dcaf0; color: #000; border: none; padding: 9px 12px; border-radius: 8px; font-weight: bold; font-size: 0.84rem; cursor: pointer; width: 100%; margin-top: 4px; }
-    .btn-mini { background: #0d6efd; color: #fff; border: none; padding: 7px 11px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; }
+    .btn-mini { background: #0d6efd; color: #fff; border: none; padding: 7px 11px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; cursor: pointer; }
     .btn-del-mini { background: none; border: 1px solid #dc3545; color: #ff6b6b; border-radius: 5px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; }
     
     /* Sub-tabs Reportes Diarios */
@@ -100,6 +101,11 @@
     .clar-row-red { background: rgba(220, 53, 69, 0.22); color: #ff858f; font-weight: bold; }
     .clar-row-total {
       background: #198754; color: #fff; font-weight: bold; font-size: 1.02rem;
+    }
+    .semana-banner {
+      background: #1c1c1e; border: 1px solid #333; border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 10px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 0.86rem;
     }
 
     /* Botones Sí / No y Etiquetas */
@@ -163,7 +169,7 @@
     }
     .modal-box {
       background: #1c1c1e; border: 1px solid #333; border-radius: 12px;
-      padding: 16px; max-width: 500px; margin: 12px auto;
+      padding: 16px; max-width: 520px; margin: 12px auto;
     }
     .section-title { font-size: 0.88rem; color: #6ea8fe; margin: 14px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
     .hist-item { font-size: 0.82rem; color: #ccc; padding: 6px 0; border-bottom: 1px dashed #333; }
@@ -362,7 +368,7 @@
         <button type="button" id="tabRepAvance" class="rep-tab-btn" onclick="cambiarSubReporte('avance')">Avance 📜</button>
       </div>
 
-      <!-- SUB-VISTA A: APERTURA (SIN BOTÓN DE COPIAR) -->
+      <!-- SUB-VISTA A: APERTURA -->
       <div id="subrep-apertura" class="rep-subview active">
         <div class="card">
           <label style="margin-top:0; color:#6ea8fe; font-weight:bold;">1. Gerencia (GCC)</label>
@@ -618,15 +624,19 @@
       </div>
     </div>
 
-    <!-- VISTA 6: CLARIDAD DE PAGO (CONECTADA CON APERTURA + TABLA ISR 2026) -->
+    <!-- VISTA 6: CLARIDAD DE PAGO (CONECTADA CON APERTURA + TABLA ISR 2026 + CORTE E HISTORIAL) -->
     <div id="view-claridad" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Control de Cartera')">← Regresar</button>
-        <button type="button" class="btn-mini" onclick="irA('reportes', 'Reportes Diarios')">Ir a Apertura →</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-warn" onclick="abrirHistorialClaridades()">📚 Semanas Anteriores (<span id="countClaridadesHist">0</span>)</button>
+          <button type="button" class="btn-mini" onclick="irA('reportes', 'Reportes Diarios')">Apertura →</button>
+        </div>
       </div>
 
-      <div style="font-size:0.78rem; color:#9ec5fe; margin-bottom:8px;">
-        * Los montos de solicitudes, cobranza por segmento, pase y gerencia se toman de <b>Reportes Diarios → Apertura</b>.
+      <div class="semana-banner">
+        <span>📅 Hoja activa: <b style="color:#6ea8fe;" id="cl_semana_label">Semana 48</b></span>
+        <span style="font-size:0.76rem; color:#999;">Vinculada con Apertura</span>
       </div>
 
       <!-- BLOQUE 1: SUELDO BASE Y TAREAS DE INVESTIGACIÓN -->
@@ -705,7 +715,7 @@
         </table>
       </div>
 
-      <!-- BLOQUE 3: BONO POR GERENCIA -->
+      <!-- BLOQUE 3: BONO POR GERENCIA (MÍNIMO 85% EFICIENCIA) -->
       <div class="card" style="padding:0; overflow:hidden; border-left-color:#0dcaf0;">
         <table class="clar-table">
           <tr>
@@ -714,7 +724,7 @@
           <tr>
             <td style="width:55%;">
               Eficiencia (Alcance GCC):
-              <span class="clar-sub" id="cl_sub_eficiencia">GCC Real / GCC Meta</span>
+              <span class="clar-sub" id="cl_sub_eficiencia">Mínimo 85.00% para bolsa</span>
             </td>
             <td class="clar-val" style="color:#0dcaf0;" id="cl_eficiencia_pct">0.00%</td>
           </tr>
@@ -723,7 +733,10 @@
             <td><input type="number" id="cl_base_gerencia" class="clar-input" value="10500" step="0.01" oninput="recalcularClaridad()" /></td>
           </tr>
           <tr>
-            <td>Bolsa (Base × Eficiencia):</td>
+            <td>
+              Bolsa (Base × Eficiencia):
+              <span class="clar-sub" id="cl_bolsa_sub">Requiere &ge; 85% de eficiencia</span>
+            </td>
             <td class="clar-val" id="cl_bolsa_val">$0.00</td>
           </tr>
           <tr>
@@ -776,8 +789,24 @@
           </tr>
         </table>
       </div>
+
+      <!-- BOTÓN DE CORTE SEMANAL -->
+      <button type="button" class="btn-corte" onclick="ejecutarCorteClaridad()">
+        ✂️ Corte Semanal (Guardar hoja y abrir siguiente semana)
+      </button>
     </div>
 
+  </div>
+
+  <!-- MODAL HISTORIAL DE CLARIDADES DE SEMANAS ANTERIORES (EDITABLE) -->
+  <div id="modalHistorialClaridades" class="modal-bg" onclick="if(event.target===this) cerrarModal('modalHistorialClaridades')">
+    <div class="modal-box">
+      <div class="top-bar">
+        <h3 style="margin:0;">📚 Claridades Anteriores</h3>
+        <button type="button" class="btn-back" onclick="cerrarModal('modalHistorialClaridades')">X</button>
+      </div>
+      <div id="contenidoHistorialClaridades"></div>
+    </div>
   </div>
 
   <!-- MODAL EXPEDIENTE HISTÓRICO + EDICIÓN GPS DEL CLIENTE -->
@@ -886,7 +915,6 @@
       </div>
       <div id="detalleGestionRuta"></div>
 
-      <!-- PASO 1: ¿SE ENCONTRÓ AL CLIENTE? -->
       <div id="paso1Localizado">
         <label style="font-size:0.95rem; color:#fff; font-weight:bold;">1. ¿Se localizó / encontró al cliente?</label>
         <div class="yn-row">
@@ -895,14 +923,12 @@
         </div>
       </div>
 
-      <!-- SI NO SE LOCALIZÓ -->
       <div id="bloqueNoLocalizado" style="display:none;">
         <label>Nota de la visita (opcional):</label>
         <input type="text" id="notaNoLocalizado" placeholder="Ej. Domicilio cerrado, se dejó recado con familiar..." />
         <button type="button" class="btn-success" onclick="guardarNoLocalizado()">Guardar Visita (No localizado)</button>
       </div>
 
-      <!-- PASO 2: ¿SE REGISTRÓ ABONO? -->
       <div id="paso2Abono" style="display:none;">
         <label style="font-size:0.95rem; color:#fff; font-weight:bold;">2. ¿Se registró un abono?</label>
         <div class="yn-row">
@@ -911,7 +937,6 @@
         </div>
       </div>
 
-      <!-- SI SÍ ABONÓ (PARA CUENTA NORMAL DE EXCEL O ESPORÁDICO) -->
       <div id="bloqueSiAbonoExcel" style="display:none;">
         <label>Monto cobrado ($):</label>
         <input type="number" id="montoCobradoExcel" placeholder="Ej. 850" />
@@ -920,7 +945,6 @@
         <button type="button" class="btn-success" onclick="guardarCobroExcel()">Registrar Cobro</button>
       </div>
 
-      <!-- SI NO ABONÓ: ETIQUETAS RÁPIDAS -->
       <div id="bloqueNoAbono" style="display:none;">
         <label style="font-size:0.92rem; color:#ffc107; font-weight:bold;">3. Selecciona el motivo / etiqueta:</label>
         <div class="chip-group">
@@ -980,6 +1004,7 @@
     let rutaFiltrada = JSON.parse(localStorage.getItem('app_ruta_excel') || '[]');
     let esporadicos = JSON.parse(localStorage.getItem('app_esporadicos') || '[]');
     let historialVisitasGlobal = JSON.parse(localStorage.getItem('app_historial_visitas') || '[]');
+    let historialClaridades = JSON.parse(localStorage.getItem('app_claridades_historial') || '[]');
     let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
 
     let miUbicacionActual = null;
@@ -1499,7 +1524,7 @@
     }
 
     // ==========================================
-    // MÓDULO CLARIDAD DE PAGO (CONECTADO + TARIFA ISR 7 DÍAS 2026)
+    // MÓDULO CLARIDAD DE PAGO (CONECTADO + TARIFA ISR 7 DÍAS 2026 + CORTE + HISTORIAL EDITABLE)
     // ==========================================
     const TARIFA_ISR_7_DIAS_2026 = [
       { inf: 0.01,     sup: 194.46,   cuota: 0.00,     pct: 0.0192 },
@@ -1521,6 +1546,91 @@
         || TARIFA_ISR_7_DIAS_2026[TARIFA_ISR_7_DIAS_2026.length - 1];
       const excedente = Math.max(0, baseGravable - tramo.inf);
       return tramo.cuota + (excedente * tramo.pct);
+    }
+
+    function calcularClaridadDesdeObjeto(d) {
+      const segs = {
+        d12: parseFloat(d.s12Dir) || 0,
+        i12: parseFloat(d.s12Ind) || 0,
+        d3:  parseFloat(d.s3Dir) || 0,
+        i3:  parseFloat(d.s3Ind) || 0,
+        d46: parseFloat(d.s46Dir) || 0,
+        i46: parseFloat(d.s46Ind) || 0,
+        d79: parseFloat(d.s79Dir) || 0,
+        i79: parseFloat(d.s79Ind) || 0
+      };
+      segs.t12 = segs.d12 + segs.i12;
+      segs.t3  = segs.d3 + segs.i3;
+      segs.t46 = segs.d46 + segs.i46;
+      segs.t79 = segs.d79 + segs.i79;
+      segs.totalGeneral = segs.t12 + segs.t3 + segs.t46 + segs.t79;
+
+      const numSolicitudes = parseFloat(d.solicitudes) || 0;
+      const paseTotal = parseFloat(d.paseCartera) || 0;
+      const gccMeta = parseFloat(d.gccMeta) || 0;
+      const gccReal = parseFloat(d.gccReal) || 0;
+      const gicReal = segs.totalGeneral;
+
+      const sueldoBase = parseFloat(d.sueldoBase) || 0;
+      const montoSolicitudes = numSolicitudes * 25;
+      const vigentes8s = parseFloat(d.vigentes8s) || 0;
+      const totalInv = montoSolicitudes + vigentes8s;
+
+      const com12 = (segs.d12 * 0.02) + (segs.i12 * 0.01);
+      const com3  = (segs.d3  * 0.06) + (segs.i3  * 0.03);
+      const com46 = (segs.d46 * 0.12) + (segs.i46 * 0.06);
+      const com79 = (segs.d79 * 0.18) + (segs.i79 * 0.09);
+      const totalCob = com12 + com3 + com46 + com79;
+
+      const paseDescuento = -(paseTotal * 0.0025);
+
+      const eficienciaRatio = gccMeta > 0 ? (gccReal / gccMeta) : 0;
+      const cumpleMinimo85 = eficienciaRatio >= 0.85;
+      const baseGerencia = parseFloat(d.baseGerencia) || 0;
+      const bolsa = cumpleMinimo85 ? (baseGerencia * eficienciaRatio) : 0;
+      const participacionRatio = gccReal > 0 ? (gicReal / gccReal) : 0;
+      const totalBonoGer = bolsa * participacionRatio;
+      const bonoEx = parseFloat(d.bonoEx) || 0;
+
+      const aPagarBruto = Math.max(0, sueldoBase + totalInv + totalCob + paseDescuento + totalBonoGer + bonoEx);
+      const ispt = calcularISPT2026(aPagarBruto);
+      const imss = parseFloat(d.imss) || 0;
+      const ventaEmp = parseFloat(d.ventaEmp) || 0;
+      const credEmp = parseFloat(d.credEmp) || 0;
+
+      const totalNeto = aPagarBruto - ispt - imss - ventaEmp - credEmp;
+
+      return {
+        segs,
+        numSolicitudes,
+        paseTotal,
+        gccMeta,
+        gccReal,
+        gicReal,
+        sueldoBase,
+        montoSolicitudes,
+        vigentes8s,
+        totalInv,
+        com12,
+        com3,
+        com46,
+        com79,
+        totalCob,
+        paseDescuento,
+        eficienciaRatio,
+        cumpleMinimo85,
+        baseGerencia,
+        bolsa,
+        participacionRatio,
+        totalBonoGer,
+        bonoEx,
+        aPagarBruto,
+        ispt,
+        imss,
+        ventaEmp,
+        credEmp,
+        totalNeto
+      };
     }
 
     function guardarEstadoClaridad() {
@@ -1552,81 +1662,299 @@
     }
 
     function recalcularClaridad() {
-      const segs = obtenerSumaSegmentos();
-      const numSolicitudes = parseFloat(document.getElementById('ap_solicitudes').value) || 0;
-      const paseTotal = parseFloat(document.getElementById('ap_pase_cartera').value) || 0;
-      const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
-      const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
-      const gicReal = segs.totalGeneral;
+      const semAct = document.getElementById('comp_semana').value || document.getElementById('av_semana').value || '48';
+      const lblSem = document.getElementById('cl_semana_label');
+      if (lblSem) lblSem.textContent = 'Semana ' + semAct;
 
-      // 1. Sueldo base y Tareas de investigación
-      const sueldoBase = parseFloat(document.getElementById('cl_sueldo_base').value) || 0;
-      const montoSolicitudes = numSolicitudes * 25;
-      const vigentes8s = parseFloat(document.getElementById('cl_vigentes_8s').value) || 0;
-      const totalInv = montoSolicitudes + vigentes8s;
+      const cntHist = document.getElementById('countClaridadesHist');
+      if (cntHist) cntHist.textContent = historialClaridades.length;
 
-      document.getElementById('cl_solicitudes_info').textContent = `${numSolicitudes} solicitudes en Apertura`;
-      document.getElementById('cl_solicitudes_val').textContent = formatearMoneda(montoSolicitudes);
-      document.getElementById('cl_total_inv').textContent = formatearMoneda(totalInv);
+      const datosActuales = {
+        s12Dir: document.getElementById('seg_12_dir').value,
+        s12Ind: document.getElementById('seg_12_ind').value,
+        s3Dir: document.getElementById('seg_3_dir').value,
+        s3Ind: document.getElementById('seg_3_ind').value,
+        s46Dir: document.getElementById('seg_46_dir').value,
+        s46Ind: document.getElementById('seg_46_ind').value,
+        s79Dir: document.getElementById('seg_79_dir').value,
+        s79Ind: document.getElementById('seg_79_ind').value,
+        solicitudes: document.getElementById('ap_solicitudes').value,
+        paseCartera: document.getElementById('ap_pase_cartera').value,
+        gccMeta: document.getElementById('ap_gcc_meta').value,
+        gccReal: document.getElementById('ap_gcc_real').value,
+        sueldoBase: document.getElementById('cl_sueldo_base').value,
+        vigentes8s: document.getElementById('cl_vigentes_8s').value,
+        baseGerencia: document.getElementById('cl_base_gerencia').value,
+        bonoEx: document.getElementById('cl_bono_ex').value,
+        imss: document.getElementById('cl_imss').value,
+        ventaEmp: document.getElementById('cl_venta_emp').value,
+        credEmp: document.getElementById('cl_cred_emp').value
+      };
 
-      // 2. Variable por cobranza (tabla de comisiones por directa e indirecta)
-      const com12 = (segs.d12 * 0.02) + (segs.i12 * 0.01);
-      const com3  = (segs.d3  * 0.06) + (segs.i3  * 0.03);
-      const com46 = (segs.d46 * 0.12) + (segs.i46 * 0.06);
-      const com79 = (segs.d79 * 0.18) + (segs.i79 * 0.09);
-      const totalCob = com12 + com3 + com46 + com79;
+      const res = calcularClaridadDesdeObjeto(datosActuales);
 
-      document.getElementById('cl_sub_12').textContent = `Dir: ${formatearMoneda(segs.d12)} | Ind: ${formatearMoneda(segs.i12)}`;
-      document.getElementById('cl_com_12').textContent = formatearMoneda(com12);
+      document.getElementById('cl_solicitudes_info').textContent = `${res.numSolicitudes} solicitudes en Apertura`;
+      document.getElementById('cl_solicitudes_val').textContent = formatearMoneda(res.montoSolicitudes);
+      document.getElementById('cl_total_inv').textContent = formatearMoneda(res.totalInv);
 
-      document.getElementById('cl_sub_3').textContent = `Dir: ${formatearMoneda(segs.d3)} | Ind: ${formatearMoneda(segs.i3)}`;
-      document.getElementById('cl_com_3').textContent = formatearMoneda(com3);
+      document.getElementById('cl_sub_12').textContent = `Dir: ${formatearMoneda(res.segs.d12)} | Ind: ${formatearMoneda(res.segs.i12)}`;
+      document.getElementById('cl_com_12').textContent = formatearMoneda(res.com12);
 
-      document.getElementById('cl_sub_46').textContent = `Dir: ${formatearMoneda(segs.d46)} | Ind: ${formatearMoneda(segs.i46)}`;
-      document.getElementById('cl_com_46').textContent = formatearMoneda(com46);
+      document.getElementById('cl_sub_3').textContent = `Dir: ${formatearMoneda(res.segs.d3)} | Ind: ${formatearMoneda(res.segs.i3)}`;
+      document.getElementById('cl_com_3').textContent = formatearMoneda(res.com3);
 
-      document.getElementById('cl_sub_79').textContent = `Dir: ${formatearMoneda(segs.d79)} | Ind: ${formatearMoneda(segs.i79)}`;
-      document.getElementById('cl_com_79').textContent = formatearMoneda(com79);
+      document.getElementById('cl_sub_46').textContent = `Dir: ${formatearMoneda(res.segs.d46)} | Ind: ${formatearMoneda(res.segs.i46)}`;
+      document.getElementById('cl_com_46').textContent = formatearMoneda(res.com46);
 
-      document.getElementById('cl_total_cob').textContent = formatearMoneda(totalCob);
+      document.getElementById('cl_sub_79').textContent = `Dir: ${formatearMoneda(res.segs.d79)} | Ind: ${formatearMoneda(res.segs.i79)}`;
+      document.getElementById('cl_com_79').textContent = formatearMoneda(res.com79);
 
-      // Pase: -0.25% del pase total
-      const paseDescuento = -(paseTotal * 0.0025);
-      document.getElementById('cl_sub_pase').textContent = `Pase en Apertura: ${formatearMoneda(paseTotal)}`;
-      document.getElementById('cl_pase_val').textContent = formatearMoneda(paseDescuento);
+      document.getElementById('cl_total_cob').textContent = formatearMoneda(res.totalCob);
 
-      // 3. Bono por gerencia
-      // Participación = Total Cobrado GIC / Cobranza Real de la Gerencia (GCC Real)
-      const eficienciaRatio = gccMeta > 0 ? (gccReal / gccMeta) : 0;
-      const baseGerencia = parseFloat(document.getElementById('cl_base_gerencia').value) || 0;
-      const bolsa = baseGerencia * eficienciaRatio;
-      const participacionRatio = gccReal > 0 ? (gicReal / gccReal) : 0;
-      const totalBonoGer = bolsa * participacionRatio;
-      const bonoEx = parseFloat(document.getElementById('cl_bono_ex').value) || 0;
+      document.getElementById('cl_sub_pase').textContent = `Pase en Apertura: ${formatearMoneda(res.paseTotal)}`;
+      document.getElementById('cl_pase_val').textContent = formatearMoneda(res.paseDescuento);
 
-      document.getElementById('cl_eficiencia_pct').textContent = (eficienciaRatio * 100).toFixed(2) + '%';
-      document.getElementById('cl_bolsa_val').textContent = formatearMoneda(bolsa);
-      document.getElementById('cl_participacion_sub').textContent = `${formatearMoneda(gicReal)} / ${formatearMoneda(gccReal)}`;
-      document.getElementById('cl_participacion_pct').textContent = (participacionRatio * 100).toFixed(2) + '%';
-      document.getElementById('cl_total_bono_ger').textContent = formatearMoneda(totalBonoGer);
+      const efPctEl = document.getElementById('cl_eficiencia_pct');
+      efPctEl.textContent = (res.eficienciaRatio * 100).toFixed(2) + '%';
+      efPctEl.style.color = res.cumpleMinimo85 ? '#75b798' : '#ff858f';
 
-      // 4. Total Bruto (A PAGAR), ISPT 2026 y Total Neto
-      const aPagarBruto = Math.max(0, sueldoBase + totalInv + totalCob + paseDescuento + totalBonoGer + bonoEx);
-      const ispt = calcularISPT2026(aPagarBruto);
-      const imss = parseFloat(document.getElementById('cl_imss').value) || 0;
-      const ventaEmp = parseFloat(document.getElementById('cl_venta_emp').value) || 0;
-      const credEmp = parseFloat(document.getElementById('cl_cred_emp').value) || 0;
+      const bolsaSubEl = document.getElementById('cl_bolsa_sub');
+      bolsaSubEl.textContent = res.cumpleMinimo85
+        ? 'Cumple mínimo ≥ 85.00%'
+        : 'Menor a 85.00% → Bolsa en $0.00';
+      bolsaSubEl.style.color = res.cumpleMinimo85 ? '#75b798' : '#ff858f';
 
-      const totalNeto = aPagarBruto - ispt - imss - ventaEmp - credEmp;
+      document.getElementById('cl_bolsa_val').textContent = formatearMoneda(res.bolsa);
+      document.getElementById('cl_participacion_sub').textContent = `${formatearMoneda(res.gicReal)} / ${formatearMoneda(res.gccReal)}`;
+      document.getElementById('cl_participacion_pct').textContent = (res.participacionRatio * 100).toFixed(2) + '%';
+      document.getElementById('cl_total_bono_ger').textContent = formatearMoneda(res.totalBonoGer);
 
-      document.getElementById('cl_a_pagar').textContent = formatearMoneda(aPagarBruto);
-      document.getElementById('cl_ispt_val').textContent = formatearMoneda(ispt);
-      document.getElementById('cl_total_neto').textContent = formatearMoneda(totalNeto);
+      document.getElementById('cl_a_pagar').textContent = formatearMoneda(res.aPagarBruto);
+      document.getElementById('cl_ispt_val').textContent = formatearMoneda(res.ispt);
+      document.getElementById('cl_total_neto').textContent = formatearMoneda(res.totalNeto);
 
       const subClar = document.getElementById('subClaridad');
-      if (subClar) subClar.textContent = formatearMoneda(totalNeto) + ' neto';
+      if (subClar) subClar.textContent = formatearMoneda(res.totalNeto) + ' neto';
 
       guardarEstadoClaridad();
+    }
+
+    // --- CORTE SEMANAL Y ARCHIVO DE SEMANAS ANTERIORES ---
+    function ejecutarCorteClaridad() {
+      const semActualNum = parseInt(document.getElementById('comp_semana').value || document.getElementById('av_semana').value || '48', 10) || 48;
+      if (!confirm(`¿Realizar el corte de la Semana ${semActualNum}?\n\nSe guardará esta claridad en "Semanas Anteriores" y se abrirá la Semana ${semActualNum + 1} en blanco.`)) {
+        return;
+      }
+
+      const registro = {
+        id: Date.now(),
+        semana: semActualNum,
+        fechaCorte: hoyISO(),
+        gicNombre: document.getElementById('ap_gic_nombre').value.trim(),
+        gccNombre: document.getElementById('ap_gcc_nombre').value.trim(),
+        gccMeta: document.getElementById('ap_gcc_meta').value || '0',
+        gccReal: document.getElementById('ap_gcc_real').value || '0',
+        gicMeta: document.getElementById('ap_gic_meta').value || '0',
+        s12Dir: document.getElementById('seg_12_dir').value || '0',
+        s12Ind: document.getElementById('seg_12_ind').value || '0',
+        s3Dir: document.getElementById('seg_3_dir').value || '0',
+        s3Ind: document.getElementById('seg_3_ind').value || '0',
+        s46Dir: document.getElementById('seg_46_dir').value || '0',
+        s46Ind: document.getElementById('seg_46_ind').value || '0',
+        s79Dir: document.getElementById('seg_79_dir').value || '0',
+        s79Ind: document.getElementById('seg_79_ind').value || '0',
+        paseCartera: document.getElementById('ap_pase_cartera').value || '0',
+        solicitudes: document.getElementById('ap_solicitudes').value || '0',
+        sueldoBase: document.getElementById('cl_sueldo_base').value || '2500',
+        vigentes8s: document.getElementById('cl_vigentes_8s').value || '0',
+        baseGerencia: document.getElementById('cl_base_gerencia').value || '10500',
+        bonoEx: document.getElementById('cl_bono_ex').value || '0',
+        imss: document.getElementById('cl_imss').value || '191.98',
+        ventaEmp: document.getElementById('cl_venta_emp').value || '0',
+        credEmp: document.getElementById('cl_cred_emp').value || '0'
+      };
+
+      historialClaridades.unshift(registro);
+      localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
+
+      // Limpiar hoja para la siguiente semana en blanco (conservando Sueldo Base, Base Gerencia e IMSS fijos)
+      [
+        'ap_gcc_meta', 'ap_gcc_real', 'ap_gic_meta',
+        'seg_12_dir', 'seg_12_ind', 'seg_3_dir', 'seg_3_ind',
+        'seg_46_dir', 'seg_46_ind', 'seg_79_dir', 'seg_79_ind',
+        'ap_efec_req', 'ap_pase_cartera', 'ap_solicitudes'
+      ].forEach(id => { document.getElementById(id).value = ''; });
+
+      document.getElementById('cl_vigentes_8s').value = '0';
+      document.getElementById('cl_bono_ex').value = '0';
+      document.getElementById('cl_venta_emp').value = '0';
+      document.getElementById('cl_cred_emp').value = '0';
+
+      const siguienteSem = semActualNum + 1;
+      document.getElementById('comp_semana').value = siguienteSem;
+      document.getElementById('av_semana').value = siguienteSem;
+
+      recalcularReportes();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      alert(`✅ Corte realizado. Semana ${semActualNum} archivada y Semana ${siguienteSem} lista en blanco.`);
+    }
+
+    function abrirHistorialClaridades() {
+      const cont = document.getElementById('contenidoHistorialClaridades');
+      if (historialClaridades.length === 0) {
+        cont.innerHTML = '<p style="color:#888; text-align:center;">Aún no hay claridades guardadas. Al oprimir "Corte" al final de una semana aparecerá aquí.</p>';
+        document.getElementById('modalHistorialClaridades').style.display = 'block';
+        return;
+      }
+
+      cont.innerHTML = historialClaridades.map((item, idx) => {
+        const res = calcularClaridadDesdeObjeto(item);
+        return `
+          <div class="card" style="border-left-color:#ffc107;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong>Semana ${item.semana} <span style="font-size:0.78rem; color:#aaa;">(${item.fechaCorte})</span></strong>
+              <span class="tag tag-ok">Neto: ${formatearMoneda(res.totalNeto)}</span>
+            </div>
+            <div style="font-size:0.8rem; color:#ccc; margin-top:4px;">
+              Bruto: <b>${formatearMoneda(res.aPagarBruto)}</b> | Cobranza: <b>${formatearMoneda(res.totalCob)}</b> | Bono Ger: <b>${formatearMoneda(res.totalBonoGer)}</b>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <button type="button" class="btn-mini" onclick="editarClaridadHistorica(${idx})">✏️ Revisar / Editar hoja</button>
+              <button type="button" class="btn-del-mini" onclick="eliminarClaridadHistorica(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modalHistorialClaridades').style.display = 'block';
+    }
+
+    function editarClaridadHistorica(idx) {
+      const item = historialClaridades[idx];
+      if (!item) return;
+
+      const cont = document.getElementById('contenidoHistorialClaridades');
+      cont.innerHTML = `
+        <div class="top-bar" style="margin-bottom:8px;">
+          <button type="button" class="btn-back" onclick="abrirHistorialClaridades()">← Lista de semanas</button>
+          <span class="tag tag-warn">Semana ${item.semana} (${item.fechaCorte})</span>
+        </div>
+
+        <div class="hist-block" style="margin-top:0;">
+          <label style="margin-top:0; color:#6ea8fe; font-weight:bold;">Datos Editables de Apertura (Semana ${item.semana})</label>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>GCC Meta ($):</label><input type="number" id="ed_gccMeta" value="${item.gccMeta || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>GCC Real ($):</label><input type="number" id="ed_gccReal" value="${item.gccReal || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Seg 1-2 Dir ($):</label><input type="number" id="ed_s12Dir" value="${item.s12Dir || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Seg 1-2 Ind ($):</label><input type="number" id="ed_s12Ind" value="${item.s12Ind || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Seg 3 Dir ($):</label><input type="number" id="ed_s3Dir" value="${item.s3Dir || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Seg 3 Ind ($):</label><input type="number" id="ed_s3Ind" value="${item.s3Ind || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Seg 4-6 Dir ($):</label><input type="number" id="ed_s46Dir" value="${item.s46Dir || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Seg 4-6 Ind ($):</label><input type="number" id="ed_s46Ind" value="${item.s46Ind || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Seg 7-9 Dir ($):</label><input type="number" id="ed_s79Dir" value="${item.s79Dir || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Seg 7-9 Ind ($):</label><input type="number" id="ed_s79Ind" value="${item.s79Ind || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Pase Cartera ($):</label><input type="number" id="ed_paseCartera" value="${item.paseCartera || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Solicitudes (#):</label><input type="number" id="ed_solicitudes" value="${item.solicitudes || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+        </div>
+
+        <div class="hist-block">
+          <label style="margin-top:0; color:#75b798; font-weight:bold;">Campos Editables de Claridad</label>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Sueldo Base ($):</label><input type="number" id="ed_sueldoBase" value="${item.sueldoBase || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Vigentes 8 S ($):</label><input type="number" id="ed_vigentes8s" value="${item.vigentes8s || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>Base Gerencia ($):</label><input type="number" id="ed_baseGerencia" value="${item.baseGerencia || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Bono Ex ($):</label><input type="number" id="ed_bonoEx" value="${item.bonoEx || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <div style="flex:1;"><label>IMSS ($):</label><input type="number" id="ed_imss" value="${item.imss || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Venta Emp ($):</label><input type="number" id="ed_ventaEmp" value="${item.ventaEmp || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+            <div style="flex:1;"><label>Cred Emp ($):</label><input type="number" id="ed_credEmp" value="${item.credEmp || 0}" oninput="recalcularPreviewHistorica(${idx})" /></div>
+          </div>
+        </div>
+
+        <div id="resumenCalculadoHistorico" class="hist-block" style="border-color:#198754;"></div>
+
+        <button type="button" class="btn-success" onclick="guardarCambiosClaridadHistorica(${idx})">💾 Guardar Cambios en Semana ${item.semana}</button>
+      `;
+
+      recalcularPreviewHistorica(idx);
+    }
+
+    function leerFormularioEdicionHistorica() {
+      return {
+        gccMeta: document.getElementById('ed_gccMeta').value,
+        gccReal: document.getElementById('ed_gccReal').value,
+        s12Dir: document.getElementById('ed_s12Dir').value,
+        s12Ind: document.getElementById('ed_s12Ind').value,
+        s3Dir: document.getElementById('ed_s3Dir').value,
+        s3Ind: document.getElementById('ed_s3Ind').value,
+        s46Dir: document.getElementById('ed_s46Dir').value,
+        s46Ind: document.getElementById('ed_s46Ind').value,
+        s79Dir: document.getElementById('ed_s79Dir').value,
+        s79Ind: document.getElementById('ed_s79Ind').value,
+        paseCartera: document.getElementById('ed_paseCartera').value,
+        solicitudes: document.getElementById('ed_solicitudes').value,
+        sueldoBase: document.getElementById('ed_sueldoBase').value,
+        vigentes8s: document.getElementById('ed_vigentes8s').value,
+        baseGerencia: document.getElementById('ed_baseGerencia').value,
+        bonoEx: document.getElementById('ed_bonoEx').value,
+        imss: document.getElementById('ed_imss').value,
+        ventaEmp: document.getElementById('ed_ventaEmp').value,
+        credEmp: document.getElementById('ed_credEmp').value
+      };
+    }
+
+    function recalcularPreviewHistorica(idx) {
+      const datos = leerFormularioEdicionHistorica();
+      const res = calcularClaridadDesdeObjeto(datos);
+      const box = document.getElementById('resumenCalculadoHistorico');
+      if (!box) return;
+
+      box.innerHTML = `
+        <div style="font-size:0.84rem; line-height:1.55;">
+          <div>• Total Investigación: <b>${formatearMoneda(res.totalInv)}</b></div>
+          <div>• Total Variable Cobranza: <b>${formatearMoneda(res.totalCob)}</b> | Pase: <b style="color:#ff858f;">${formatearMoneda(res.paseDescuento)}</b></div>
+          <div>• Eficiencia GCC: <b>${(res.eficienciaRatio * 100).toFixed(2)}%</b> ${res.cumpleMinimo85 ? '(≥ 85%)' : '<span style="color:#ff858f;">(< 85% → Bolsa $0)</span>'} | Participación: <b>${(res.participacionRatio * 100).toFixed(2)}%</b></div>
+          <div>• Total Bono Gerencia: <b>${formatearMoneda(res.totalBonoGer)}</b></div>
+          <hr style="border-color:#2c2c2e; margin:6px 0;">
+          <div>• A PAGAR (Bruto): <b style="color:#75b798;">${formatearMoneda(res.aPagarBruto)}</b> | ISPT 2026: <b style="color:#ff858f;">${formatearMoneda(res.ispt)}</b></div>
+          <div style="font-size:1rem; margin-top:4px; color:#fff;">💰 TOTAL NETO: <b style="color:#75b798;">${formatearMoneda(res.totalNeto)}</b></div>
+        </div>
+      `;
+    }
+
+    function guardarCambiosClaridadHistorica(idx) {
+      const item = historialClaridades[idx];
+      if (!item) return;
+      const editados = leerFormularioEdicionHistorica();
+      historialClaridades[idx] = { ...item, ...editados };
+      localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
+      alert(`✅ Semana ${item.semana} actualizada correctamente.`);
+      abrirHistorialClaridades();
+    }
+
+    function eliminarClaridadHistorica(idx) {
+      const item = historialClaridades[idx];
+      if (!item) return;
+      if (!confirm(`¿Eliminar el registro de la Semana ${item.semana}?`)) return;
+      historialClaridades.splice(idx, 1);
+      localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
+      const cntHist = document.getElementById('countClaridadesHist');
+      if (cntHist) cntHist.textContent = historialClaridades.length;
+      abrirHistorialClaridades();
     }
 
     // ==========================================
@@ -3051,6 +3379,7 @@
         rutaFiltrada,
         esporadicos,
         historialVisitasGlobal,
+        historialClaridades,
         reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}'),
         claridadPago: JSON.parse(localStorage.getItem('app_claridad_pago') || '{}')
       }, null, 2);
@@ -3073,6 +3402,7 @@
           if (Array.isArray(data.rutaFiltrada)) rutaFiltrada = data.rutaFiltrada;
           if (Array.isArray(data.esporadicos)) esporadicos = data.esporadicos;
           if (Array.isArray(data.historialVisitasGlobal)) historialVisitasGlobal = data.historialVisitasGlobal;
+          if (Array.isArray(data.historialClaridades)) historialClaridades = data.historialClaridades;
           if (data.reportesDiarios) {
             localStorage.setItem('app_reportes_diarios', JSON.stringify(data.reportesDiarios));
           }
@@ -3085,6 +3415,7 @@
           localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
           localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
           localStorage.setItem('app_historial_visitas', JSON.stringify(historialVisitasGlobal));
+          localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
 
           cargarEstadoReportes();
           cargarEstadoClaridad();
