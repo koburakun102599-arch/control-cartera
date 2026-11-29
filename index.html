@@ -16,6 +16,7 @@
       position: sticky; top: 0; z-index: 20;
     }
     header h1 { margin: 0; font-size: 1.15rem; color: #fff; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .bell-btn {
       position: relative; background: #2c2c2e; border: none; color: #fff;
       padding: 8px 12px; border-radius: 10px; font-size: 1.1rem; cursor: pointer;
@@ -30,7 +31,7 @@
     .view { display: none; }
     .view.active { display: block; }
 
-    /* Menú Principal 6 Botones */
+    /* Menú Principal */
     .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
     .menu-card {
       background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 14px;
@@ -183,14 +184,19 @@
 
   <header>
     <h1 id="headerTitle">Control de Cartera</h1>
-    <button type="button" class="bell-btn" onclick="abrirNotificaciones()">
-      🔔 <span id="badgeNotif" class="badge-notif">0</span>
-    </button>
+    <div class="header-actions">
+      <button type="button" class="bell-btn" onclick="abrirAjustes()" title="Ajustes">
+        ⚙️
+      </button>
+      <button type="button" class="bell-btn" onclick="abrirNotificaciones()" title="Notificaciones">
+        🔔 <span id="badgeNotif" class="badge-notif">0</span>
+      </button>
+    </div>
   </header>
 
   <div class="container">
 
-    <!-- VISTA 0: MENÚ PRINCIPAL (6 BOTONES) -->
+    <!-- VISTA 0: MENÚ PRINCIPAL -->
     <div id="view-menu" class="view active">
       <div class="menu-grid">
         <button type="button" class="menu-card" onclick="irA('ruta', 'Ruta del Día')">
@@ -211,7 +217,7 @@
           <span class="menu-sub" id="subPlanes">0 activos</span>
         </button>
 
-        <button type="button" class="menu-card" onclick="irA('excel', 'Cargar Excel')">
+        <button type="button" id="cardMenuExcel" class="menu-card" onclick="irA('excel', 'Cargar Excel')">
           <span class="menu-icon">📂</span>
           <span class="menu-title">Cargar Excel</span>
           <span class="menu-sub" id="subExcel">Sin archivo</span>
@@ -230,7 +236,7 @@
         </button>
       </div>
 
-      <div style="margin-top:20px; display:flex; gap:8px;">
+      <div id="bloqueRespaldosMenu" style="margin-top:20px; display:flex; gap:8px;">
         <button type="button" class="btn-sec" onclick="exportarRespaldo()">💾 Exportar Respaldo</button>
         <button type="button" class="btn-sec" onclick="document.getElementById('importFile').click()">📥 Importar Respaldo</button>
         <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importarRespaldo(event)" />
@@ -241,7 +247,7 @@
     <div id="view-ruta" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Control de Cartera')">← Regresar</button>
-        <button type="button" class="btn-warn" onclick="abrirModalEsporadico()">+ Registro en Ruta</button>
+        <button type="button" id="btnRegistroEnRuta" class="btn-warn" onclick="abrirModalEsporadico()">+ Registro en Ruta</button>
       </div>
 
       <div class="gps-banner">
@@ -627,7 +633,7 @@
       </div>
     </div>
 
-    <!-- VISTA 6: CLARIDAD DE PAGO (CONECTADA CON APERTURA + TABLA ISR 2026 + CORTE E HISTORIAL) -->
+    <!-- VISTA 6: CLARIDAD DE PAGO -->
     <div id="view-claridad" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Control de Cartera')">← Regresar</button>
@@ -642,7 +648,6 @@
         <span style="font-size:0.76rem; color:#999;">Vinculada con Apertura</span>
       </div>
 
-      <!-- BLOQUE 1: SUELDO BASE Y TAREAS DE INVESTIGACIÓN -->
       <div class="card" style="padding:0; overflow:hidden; border-left-color:#198754;">
         <table class="clar-table">
           <tr>
@@ -670,7 +675,6 @@
         </table>
       </div>
 
-      <!-- BLOQUE 2: VARIABLE POR COBRANZA Y PASE -->
       <div class="card" style="padding:0; overflow:hidden; border-left-color:#ffc107;">
         <table class="clar-table">
           <tr>
@@ -718,7 +722,6 @@
         </table>
       </div>
 
-      <!-- BLOQUE 3: BONO POR GERENCIA (MÍNIMO 85% EFICIENCIA) -->
       <div class="card" style="padding:0; overflow:hidden; border-left-color:#0dcaf0;">
         <table class="clar-table">
           <tr>
@@ -760,7 +763,6 @@
         </table>
       </div>
 
-      <!-- BLOQUE 4: A PAGAR, DEDUCCIONES (ISPT 2026, IMSS, ETC.) Y TOTAL NETO -->
       <div class="card" style="padding:0; overflow:hidden; border-left-color:#dc3545;">
         <table class="clar-table">
           <tr class="clar-row-green" style="font-size:0.96rem;">
@@ -793,12 +795,29 @@
         </table>
       </div>
 
-      <!-- BOTÓN DE CORTE SEMANAL -->
       <button type="button" class="btn-corte" onclick="ejecutarCorteClaridad()">
         ✂️ Corte Semanal (Guardar hoja y abrir siguiente semana)
       </button>
     </div>
 
+  </div>
+
+  <!-- MODAL AJUSTES -->
+  <div id="modalAjustes" class="modal-bg" onclick="if(event.target===this) cerrarModal('modalAjustes')">
+    <div class="modal-box">
+      <div class="top-bar">
+        <h3 style="margin:0;">⚙️ Ajustes</h3>
+        <button type="button" class="btn-back" onclick="cerrarModal('modalAjustes')">X</button>
+      </div>
+
+      <label style="margin-top:4px; color:#6ea8fe; font-weight:bold;">Nombre de GIC:</label>
+      <input type="text" id="aj_nombre_gic" placeholder="Escribe el nombre de GIC..." />
+
+      <label style="color:#6ea8fe; font-weight:bold;">Número de empleado:</label>
+      <input type="text" id="aj_num_empleado" inputmode="numeric" placeholder="Escribe el número de empleado..." />
+
+      <button type="button" class="btn-success" style="margin-top:14px;" onclick="guardarAjustes()">💾 Guardar Ajustes</button>
+    </div>
   </div>
 
   <!-- MODAL HISTORIAL DE CLARIDADES DE SEMANAS ANTERIORES (EDITABLE) -->
@@ -1020,6 +1039,7 @@
     let esporadicos = JSON.parse(localStorage.getItem('app_esporadicos') || '[]');
     let historialVisitasGlobal = JSON.parse(localStorage.getItem('app_historial_visitas') || '[]');
     let historialClaridades = JSON.parse(localStorage.getItem('app_claridades_historial') || '[]');
+    let ajustesApp = JSON.parse(localStorage.getItem('app_ajustes_usuario') || '{"nombreGic":"","numEmpleado":""}');
     let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
 
     let miUbicacionActual = null;
@@ -1035,13 +1055,12 @@
 
     function obtenerLunesSemanaISO(fechaStr) {
       const d = new Date((fechaStr || hoyISO()) + 'T12:00:00');
-      const dia = d.getDay(); // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
+      const dia = d.getDay();
       const diffLunes = dia === 0 ? -6 : (1 - dia);
       d.setDate(d.getDate() + diffLunes);
       return d.toISOString().split('T')[0];
     }
 
-    // Borra automáticamente cada lunes las cuentas de "Pase" de semanas anteriores
     function limpiarPasesSemanaAnterior() {
       const lunesActual = obtenerLunesSemanaISO(hoyISO());
       const antes = esporadicos.length;
@@ -1073,8 +1092,9 @@
       return base.toISOString().split('T')[0];
     }
 
-    function estaEnVentana3Dias(fechaObjetivo) {
-      if (!fechaObjetivo) return false;
+    // Devuelve true si la fecha objetivo es hoy, pasada, o está dentro de los próximos 3 días
+    function estaDentroDeVentana3Dias(fechaObjetivo) {
+      if (!fechaObjetivo) return true;
       const limite = sumarDiasISO(hoyISO(), 3);
       return fechaObjetivo <= limite;
     }
@@ -1084,6 +1104,55 @@
       const limpio = String(val).replace(/[^0-9.-]/g, '');
       const num = parseFloat(limpio);
       return isNaN(num) ? 0 : num;
+    }
+
+    // ==========================================
+    // AJUSTES DE USUARIO Y PERMISOS POR NÚMERO DE EMPLEADO (979149)
+    // ==========================================
+    function esEmpleadoPrivilegiado() {
+      return String(ajustesApp.numEmpleado || '').trim() === '979149';
+    }
+
+    function aplicarPermisosEmpleado() {
+      const autorizado = esEmpleadoPrivilegiado();
+      const cardExcel = document.getElementById('cardMenuExcel');
+      const bloqueRespaldos = document.getElementById('bloqueRespaldosMenu');
+      const btnRegistroRuta = document.getElementById('btnRegistroEnRuta');
+
+      if (cardExcel) cardExcel.style.display = autorizado ? 'flex' : 'none';
+      if (bloqueRespaldos) bloqueRespaldos.style.display = autorizado ? 'flex' : 'none';
+      if (btnRegistroRuta) btnRegistroRuta.style.display = autorizado ? 'inline-block' : 'none';
+
+      if (!autorizado && document.getElementById('view-excel').classList.contains('active')) {
+        irA('menu', 'Control de Cartera');
+      }
+    }
+
+    function abrirAjustes() {
+      document.getElementById('aj_nombre_gic').value = ajustesApp.nombreGic || '';
+      document.getElementById('aj_num_empleado').value = ajustesApp.numEmpleado || '';
+      document.getElementById('modalAjustes').style.display = 'block';
+    }
+
+    function guardarAjustes() {
+      const nombreGic = document.getElementById('aj_nombre_gic').value.trim();
+      const numEmpleado = document.getElementById('aj_num_empleado').value.trim();
+
+      ajustesApp = { nombreGic, numEmpleado };
+      localStorage.setItem('app_ajustes_usuario', JSON.stringify(ajustesApp));
+
+      if (nombreGic) {
+        const apGic = document.getElementById('ap_gic_nombre');
+        const avGic = document.getElementById('av_gic');
+        if (apGic) apGic.value = nombreGic;
+        if (avGic) avGic.value = nombreGic;
+        recalcularReportes();
+      }
+
+      aplicarPermisosEmpleado();
+      cerrarModal('modalAjustes');
+      actualizarResumenMenu();
+      alert('✅ Ajustes guardados.');
     }
 
     // ==========================================
@@ -1229,12 +1298,16 @@
     }
 
     function irA(vista, titulo) {
+      if (vista === 'excel' && !esEmpleadoPrivilegiado()) {
+        return;
+      }
       limpiarPasesSemanaAnterior();
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById('view-' + vista).classList.add('active');
       document.getElementById('headerTitle').textContent = titulo;
 
       if (vista === 'ruta') {
+        aplicarPermisosEmpleado();
         renderRuta();
         actualizarGpsYOrdenarRuta(false);
       }
@@ -1375,6 +1448,10 @@
     function cargarEstadoReportes() {
       const raw = localStorage.getItem('app_reportes_diarios');
       if (!raw) {
+        if (ajustesApp.nombreGic) {
+          document.getElementById('ap_gic_nombre').value = ajustesApp.nombreGic;
+          document.getElementById('av_gic').value = ajustesApp.nombreGic;
+        }
         renderClientesAvanceInputs();
         return;
       }
@@ -1418,6 +1495,9 @@
         if (d.av67sMonto !== undefined) document.getElementById('av_67s_monto').value = d.av67sMonto;
         if (Array.isArray(d.clientesAvance) && d.clientesAvance.length > 0) {
           clientesAvanceLista = d.clientesAvance;
+        }
+        if (ajustesApp.nombreGic && !document.getElementById('ap_gic_nombre').value.trim()) {
+          document.getElementById('ap_gic_nombre').value = ajustesApp.nombreGic;
         }
       } catch (e) {}
       renderClientesAvanceInputs();
@@ -1471,7 +1551,7 @@
       const diasFalt = Math.max(1, parseFloat(document.getElementById('comp_dias_falt').value) || 1);
       const pctSem = parseFloat(document.getElementById('comp_pct_sem').value) || 0;
 
-      const responsable = document.getElementById('ap_gic_nombre').value.trim() || 'Sin nombre GIC';
+      const responsable = document.getElementById('ap_gic_nombre').value.trim() || ajustesApp.nombreGic || 'Sin nombre GIC';
       const gicMeta = parseFloat(document.getElementById('ap_gic_meta').value) || 0;
       const gicReal = segs.totalGeneral;
 
@@ -1490,7 +1570,7 @@
       const semana = document.getElementById('av_semana').value || '48';
       const region = document.getElementById('av_region').value.trim() || 'Cancún 3';
       const gcc = document.getElementById('av_gcc').value.trim() || 'Peto';
-      const gic = document.getElementById('av_gic').value.trim() || document.getElementById('ap_gic_nombre').value.trim() || '';
+      const gic = document.getElementById('av_gic').value.trim() || document.getElementById('ap_gic_nombre').value.trim() || ajustesApp.nombreGic || '';
 
       const misReal = document.getElementById('av_mis_real').value || '0';
       const misEfec = document.getElementById('av_mis_efec').value || '0';
@@ -1562,7 +1642,7 @@
     }
 
     // ==========================================
-    // MÓDULO CLARIDAD DE PAGO (CONECTADO + TARIFA ISR 7 DÍAS 2026 + CORTE + HISTORIAL EDITABLE)
+    // MÓDULO CLARIDAD DE PAGO
     // ==========================================
     const TARIFA_ISR_7_DIAS_2026 = [
       { inf: 0.01,     sup: 194.46,   cuota: 0.00,     pct: 0.0192 },
@@ -1639,35 +1719,12 @@
       const totalNeto = aPagarBruto - ispt - imss - ventaEmp - credEmp;
 
       return {
-        segs,
-        numSolicitudes,
-        paseTotal,
-        gccMeta,
-        gccReal,
-        gicReal,
-        sueldoBase,
-        montoSolicitudes,
-        vigentes8s,
-        totalInv,
-        com12,
-        com3,
-        com46,
-        com79,
-        totalCob,
-        paseDescuento,
-        eficienciaRatio,
-        cumpleMinimo85,
-        baseGerencia,
-        bolsa,
-        participacionRatio,
-        totalBonoGer,
-        bonoEx,
-        aPagarBruto,
-        ispt,
-        imss,
-        ventaEmp,
-        credEmp,
-        totalNeto
+        segs, numSolicitudes, paseTotal, gccMeta, gccReal, gicReal,
+        sueldoBase, montoSolicitudes, vigentes8s, totalInv,
+        com12, com3, com46, com79, totalCob, paseDescuento,
+        eficienciaRatio, cumpleMinimo85, baseGerencia, bolsa,
+        participacionRatio, totalBonoGer, bonoEx,
+        aPagarBruto, ispt, imss, ventaEmp, credEmp, totalNeto
       };
     }
 
@@ -2449,7 +2506,6 @@
       }).join('');
     }
 
-    // --- MODAL ABONO FLEXIBLE ---
     function abrirModalAbono(id) {
       const p = planes.find(x => x.id === id);
       if (!p) return;
@@ -2767,13 +2823,7 @@
     });
 
     // ==========================================
-    // 5. RUTA INTELIGENTE (ORDEN EXACTO DE PRIORIDADES + GPS + REINICIO DIARIO)
-    // Prioridad 1: Planes en atraso (más cercano -> más lejano)
-    // Prioridad 2: Planes con abono hoy (más cercano -> más lejano)
-    // Prioridad 3: Compromisos y localizaciones de hoy (hora más próxima -> menos próxima, luego GPS)
-    // Prioridad 4: Cuentas de Excel y cuentas de Pase (más cercano -> más lejano de mi ubicación)
-    // Prioridad 5: Compromisos y localizaciones de días posteriores (fecha/hora más próxima -> luego GPS)
-    // Gestionadas hoy: van hasta abajo y al iniciar un nuevo día se desmarcan y reorganizan
+    // 5. RUTA INTELIGENTE (VENTANA 3 DÍAS PARA COMPROMISOS + ORDEN EXACTO + GPS)
     // ==========================================
     function fueGestionadaHoy(obj) {
       if (!obj || !Array.isArray(obj.visitas) || obj.visitas.length === 0) return false;
@@ -2801,21 +2851,26 @@
         const fCuota = prox ? prox.fecha : p.vencimiento;
         const tieneCompromiso = Boolean(p.compromisoFecha);
 
+        // Si tiene compromiso y faltan más de 3 días, desaparece de la ruta hasta estar a 3 días o menos
+        if (tieneCompromiso && !estaDentroDeVentana3Dias(p.compromisoFecha)) {
+          return;
+        }
+
         let prioridad = null;
         let fechaOrden = fCuota;
         let horaOrden = '00:00';
 
         if (fCuota < hoy) {
-          prioridad = 1; // Planes en atraso
+          prioridad = 1;
         } else if (fCuota === hoy) {
-          prioridad = 2; // Planes que corresponde hoy su abono
+          prioridad = 2;
         } else if (tieneCompromiso) {
           if (p.compromisoFecha <= hoy) {
-            prioridad = 3; // Compromiso del día (o vencido)
+            prioridad = 3;
             fechaOrden = p.compromisoFecha;
             horaOrden = p.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Compromiso de días posteriores
+            prioridad = 5; // Próximos 1 a 3 días
             fechaOrden = p.compromisoFecha;
             horaOrden = p.compromisoHora || '23:59';
           }
@@ -2846,19 +2901,24 @@
           if (saldo <= 0) return;
         }
 
+        // Si tiene compromiso/localización programado y faltan más de 3 días, desaparece hasta estar a <= 3 días
+        if (e.compromisoFecha && !estaDentroDeVentana3Dias(e.compromisoFecha)) {
+          return;
+        }
+
         let prioridad = 4;
         let fechaOrden = '9999-12-31';
         let horaOrden = '23:59';
 
         if (esPase && !e.compromisoFecha) {
-          prioridad = 4; // Cuentas de Pase van junto con Excel por cercanía GPS
+          prioridad = 4;
         } else if (e.compromisoFecha) {
           if (e.compromisoFecha <= hoy) {
-            prioridad = 3; // Compromisos y localizaciones del día
+            prioridad = 3;
             fechaOrden = e.compromisoFecha;
             horaOrden = e.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Compromisos y localizaciones de días posteriores
+            prioridad = 5; // Próximos 1 a 3 días
             fechaOrden = e.compromisoFecha;
             horaOrden = e.compromisoHora || '23:59';
           }
@@ -2887,17 +2947,22 @@
         const saldo = c.saldoRestante !== undefined ? c.saldoRestante : parsearMontoNumerico(c.pagoRequerido);
         if (c.cobrada || saldo <= 0) return;
 
-        let prioridad = 4; // Cuentas del Excel
+        // Si tiene compromiso y faltan más de 3 días, desaparece de la ruta hasta estar a <= 3 días
+        if (c.compromisoFecha && !estaDentroDeVentana3Dias(c.compromisoFecha)) {
+          return;
+        }
+
+        let prioridad = 4;
         let fechaOrden = '9999-12-31';
         let horaOrden = '23:59';
 
         if (c.compromisoFecha) {
           if (c.compromisoFecha <= hoy) {
-            prioridad = 3; // Compromiso del día
+            prioridad = 3;
             fechaOrden = c.compromisoFecha;
             horaOrden = c.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Compromiso de días posteriores
+            prioridad = 5; // Próximos 1 a 3 días
             fechaOrden = c.compromisoFecha;
             horaOrden = c.compromisoHora || '23:59';
           }
@@ -2917,21 +2982,15 @@
 
       // ORDENAMIENTO MAESTRO
       itemsRuta.sort((a, b) => {
-        // Primero no gestionadas hoy; gestionadas hoy hasta abajo
         if (a.gestionada !== b.gestionada) return a.gestionada ? 1 : -1;
-
-        // Orden por nivel de prioridad (1 -> 2 -> 3 -> 4 -> 5)
         if (a.prioridad !== b.prioridad) return a.prioridad - b.prioridad;
 
-        // Prioridad 3 (Compromisos/Localizaciones del día) y Prioridad 5 (Días posteriores):
-        // Más próximo en fecha/hora primero, luego distancia GPS
         if (a.prioridad === 3 || a.prioridad === 5) {
           const dtA = `${a.fechaOrden} ${a.horaOrden}`;
           const dtB = `${b.fechaOrden} ${b.horaOrden}`;
           if (dtA !== dtB) return dtA.localeCompare(dtB);
         }
 
-        // Prioridades 1, 2, 4 (y desempate en 3/5): más cercano al más lejano de mi ubicación GPS
         if (a.distanciaKm !== b.distanciaKm) {
           return a.distanciaKm - b.distanciaKm;
         }
@@ -2942,7 +3001,7 @@
       const gestionadas = itemsRuta.filter(x => x.gestionada);
 
       if (itemsRuta.length === 0) {
-        cont.innerHTML = '<p style="color:#888; text-align:center; margin-top:20px;">No hay cuentas pendientes en ruta.</p>';
+        cont.innerHTML = '<p style="color:#888; text-align:center; margin-top:20px;">No hay cuentas pendientes en ruta para hoy o los próximos 3 días.</p>';
         return;
       }
 
@@ -3501,6 +3560,8 @@
     // ==========================================
     function actualizarResumenMenu() {
       limpiarPasesSemanaAnterior();
+      aplicarPermisosEmpleado();
+
       const alertas = obtenerAlertasTotales();
       const hoy = hoyISO();
       const cusConPlan = obtenerSetCUsConPlanActivo();
@@ -3510,11 +3571,13 @@
         if (fueGestionadaHoy(p)) return false;
         const prox = obtenerProximoPagoPendiente(p);
         const fCuota = prox ? prox.fecha : p.vencimiento;
+        if (p.compromisoFecha && !estaDentroDeVentana3Dias(p.compromisoFecha)) return false;
         return fCuota <= hoy || Boolean(p.compromisoFecha);
       }).length;
 
       const espActivos = esporadicos.filter(e => {
         if (e.cobrada || fueGestionadaHoy(e)) return false;
+        if (e.compromisoFecha && !estaDentroDeVentana3Dias(e.compromisoFecha)) return false;
         const esLoc = e.subtipo === 'localizacion';
         if (!esLoc) {
           const saldo = e.saldoRestante !== undefined ? e.saldoRestante : parsearMontoNumerico(e.monto);
@@ -3525,6 +3588,7 @@
 
       const excelPendientes = rutaFiltrada.filter(c => {
         if (cusConPlan.has(String(c.cu).trim()) || fueGestionadaHoy(c)) return false;
+        if (c.compromisoFecha && !estaDentroDeVentana3Dias(c.compromisoFecha)) return false;
         const saldo = c.saldoRestante !== undefined ? c.saldoRestante : parsearMontoNumerico(c.pagoRequerido);
         if (c.cobrada || saldo <= 0) return false;
         return true;
@@ -3554,6 +3618,7 @@
         esporadicos,
         historialVisitasGlobal,
         historialClaridades,
+        ajustesApp,
         reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}'),
         claridadPago: JSON.parse(localStorage.getItem('app_claridad_pago') || '{}')
       }, null, 2);
@@ -3577,6 +3642,7 @@
           if (Array.isArray(data.esporadicos)) esporadicos = data.esporadicos;
           if (Array.isArray(data.historialVisitasGlobal)) historialVisitasGlobal = data.historialVisitasGlobal;
           if (Array.isArray(data.historialClaridades)) historialClaridades = data.historialClaridades;
+          if (data.ajustesApp) ajustesApp = data.ajustesApp;
           if (data.reportesDiarios) {
             localStorage.setItem('app_reportes_diarios', JSON.stringify(data.reportesDiarios));
           }
@@ -3590,6 +3656,7 @@
           localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
           localStorage.setItem('app_historial_visitas', JSON.stringify(historialVisitasGlobal));
           localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
+          localStorage.setItem('app_ajustes_usuario', JSON.stringify(ajustesApp));
 
           cargarEstadoReportes();
           cargarEstadoClaridad();
