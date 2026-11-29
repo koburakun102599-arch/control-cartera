@@ -65,7 +65,7 @@
     .rep-subview { display: none; }
     .rep-subview.active { display: block; }
 
-    /* Tablas compactas para Apertura */
+    /* Tablas compactas */
     .rep-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.84rem; }
     .rep-table th { background: #252529; color: #9ec5fe; padding: 7px 5px; text-align: left; border-bottom: 1px solid #3a3a40; font-size: 0.78rem; }
     .rep-table td { padding: 5px 4px; border-bottom: 1px solid #2a2a2e; vertical-align: middle; }
@@ -80,6 +80,26 @@
       background: #141416; border: 1px solid #333; border-radius: 8px; padding: 12px;
       font-family: monospace; font-size: 0.83rem; color: #e2e8f0; white-space: pre-wrap;
       margin-top: 10px; line-height: 1.4;
+    }
+
+    /* Estilos específicos Claridad de Pago */
+    .clar-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .clar-table td { padding: 7px 6px; border-bottom: 1px solid #2a2a2e; vertical-align: middle; }
+    .clar-table tr:last-child td { border-bottom: none; }
+    .clar-sec-hdr {
+      background: #252529; color: #9ec5fe; font-weight: bold; text-align: center;
+      font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .clar-input {
+      margin: 0 !important; padding: 6px 8px !important; font-size: 0.88rem !important;
+      background: #141416 !important; border: 1px solid #3a3a40 !important; text-align: right;
+    }
+    .clar-val { text-align: right; font-weight: bold; white-space: nowrap; }
+    .clar-sub { font-size: 0.74rem; color: #999; display: block; font-weight: normal; }
+    .clar-row-green { background: rgba(25, 135, 84, 0.22); color: #75b798; font-weight: bold; }
+    .clar-row-red { background: rgba(220, 53, 69, 0.22); color: #ff858f; font-weight: bold; }
+    .clar-row-total {
+      background: #198754; color: #fff; font-weight: bold; font-size: 1.02rem;
     }
 
     /* Botones Sí / No y Etiquetas */
@@ -197,7 +217,7 @@
         <button type="button" class="menu-card" onclick="irA('claridad', 'Claridad de Pago')">
           <span class="menu-icon">💎</span>
           <span class="menu-title">Claridad de pago</span>
-          <span class="menu-sub">Próximamente</span>
+          <span class="menu-sub" id="subClaridad">$0.00 neto</span>
         </button>
       </div>
 
@@ -598,16 +618,163 @@
       </div>
     </div>
 
-    <!-- VISTA 6: CLARIDAD DE PAGO (BASE LISTA) -->
+    <!-- VISTA 6: CLARIDAD DE PAGO (CONECTADA CON APERTURA + TABLA ISR 2026) -->
     <div id="view-claridad" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Control de Cartera')">← Regresar</button>
+        <button type="button" class="btn-mini" onclick="irA('reportes', 'Reportes Diarios')">Ir a Apertura →</button>
       </div>
-      <div class="card" style="border-left-color:#0dcaf0;">
-        <h4 style="margin:0 0 6px;">💎 Claridad de Pago</h4>
-        <p style="font-size:0.86rem; color:#bbb; margin:0;">
-          Sección lista para configurar el desglose y cálculo de claridad de pago cuando me indiques las reglas.
-        </p>
+
+      <div style="font-size:0.78rem; color:#9ec5fe; margin-bottom:8px;">
+        * Los montos de solicitudes, cobranza por segmento, pase y gerencia se toman de <b>Reportes Diarios → Apertura</b>.
+      </div>
+
+      <!-- BLOQUE 1: SUELDO BASE Y TAREAS DE INVESTIGACIÓN -->
+      <div class="card" style="padding:0; overflow:hidden; border-left-color:#198754;">
+        <table class="clar-table">
+          <tr>
+            <td style="width:55%;"><b>Sueldo Base:</b></td>
+            <td style="width:45%;"><input type="number" id="cl_sueldo_base" class="clar-input" value="2500" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr>
+            <td colspan="2" class="clar-sec-hdr">Tareas de investigación</td>
+          </tr>
+          <tr>
+            <td>
+              Solicitudes ($25 c/u):
+              <span class="clar-sub" id="cl_solicitudes_info">0 solicitudes en Apertura</span>
+            </td>
+            <td class="clar-val" id="cl_solicitudes_val">$0.00</td>
+          </tr>
+          <tr>
+            <td>Vigentes 8 S ($):</td>
+            <td><input type="number" id="cl_vigentes_8s" class="clar-input" value="0" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr class="clar-row-green">
+            <td>Total Investigación:</td>
+            <td class="clar-val" id="cl_total_inv">$0.00</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- BLOQUE 2: VARIABLE POR COBRANZA Y PASE -->
+      <div class="card" style="padding:0; overflow:hidden; border-left-color:#ffc107;">
+        <table class="clar-table">
+          <tr>
+            <td colspan="2" class="clar-sec-hdr">Variable por cobranza</td>
+          </tr>
+          <tr>
+            <td style="width:60%;">
+              Cobranza 1-2 (2% Dir / 1% Ind):
+              <span class="clar-sub" id="cl_sub_12">Dir: $0 | Ind: $0</span>
+            </td>
+            <td class="clar-val" id="cl_com_12">$0.00</td>
+          </tr>
+          <tr>
+            <td>
+              Cobranza 3 (6% Dir / 3% Ind):
+              <span class="clar-sub" id="cl_sub_3">Dir: $0 | Ind: $0</span>
+            </td>
+            <td class="clar-val" id="cl_com_3">$0.00</td>
+          </tr>
+          <tr>
+            <td>
+              Cobranza 4-6 (12% Dir / 6% Ind):
+              <span class="clar-sub" id="cl_sub_46">Dir: $0 | Ind: $0</span>
+            </td>
+            <td class="clar-val" id="cl_com_46">$0.00</td>
+          </tr>
+          <tr>
+            <td>
+              Cobranza 7-9 (18% Dir / 9% Ind):
+              <span class="clar-sub" id="cl_sub_79">Dir: $0 | Ind: $0</span>
+            </td>
+            <td class="clar-val" id="cl_com_79">$0.00</td>
+          </tr>
+          <tr class="clar-row-green">
+            <td>Total Variable Cobranza:</td>
+            <td class="clar-val" id="cl_total_cob">$0.00</td>
+          </tr>
+          <tr class="clar-row-red">
+            <td>
+              Pase (-0.25% del pase total):
+              <span class="clar-sub" style="color:#ffb3b9;" id="cl_sub_pase">Pase en Apertura: $0.00</span>
+            </td>
+            <td class="clar-val" id="cl_pase_val">$0.00</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- BLOQUE 3: BONO POR GERENCIA -->
+      <div class="card" style="padding:0; overflow:hidden; border-left-color:#0dcaf0;">
+        <table class="clar-table">
+          <tr>
+            <td colspan="2" class="clar-sec-hdr">Bono por gerencia</td>
+          </tr>
+          <tr>
+            <td style="width:55%;">
+              Eficiencia (Alcance GCC):
+              <span class="clar-sub" id="cl_sub_eficiencia">GCC Real / GCC Meta</span>
+            </td>
+            <td class="clar-val" style="color:#0dcaf0;" id="cl_eficiencia_pct">0.00%</td>
+          </tr>
+          <tr>
+            <td><b>BASE ($ editable):</b></td>
+            <td><input type="number" id="cl_base_gerencia" class="clar-input" value="10500" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr>
+            <td>Bolsa (Base × Eficiencia):</td>
+            <td class="clar-val" id="cl_bolsa_val">$0.00</td>
+          </tr>
+          <tr>
+            <td>
+              Participación (GIC / GCC Real):
+              <span class="clar-sub" id="cl_participacion_sub">$0.00 / $0.00</span>
+            </td>
+            <td class="clar-val" style="color:#0dcaf0;" id="cl_participacion_pct">0.00%</td>
+          </tr>
+          <tr class="clar-row-green">
+            <td>Total Bono Gerencia:</td>
+            <td class="clar-val" id="cl_total_bono_ger">$0.00</td>
+          </tr>
+          <tr>
+            <td>Bono Ex ($):</td>
+            <td><input type="number" id="cl_bono_ex" class="clar-input" value="0" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- BLOQUE 4: A PAGAR, DEDUCCIONES (ISPT 2026, IMSS, ETC.) Y TOTAL NETO -->
+      <div class="card" style="padding:0; overflow:hidden; border-left-color:#dc3545;">
+        <table class="clar-table">
+          <tr class="clar-row-green" style="font-size:0.96rem;">
+            <td style="width:55%;"><b>A PAGAR (Bruto):</b></td>
+            <td class="clar-val" id="cl_a_pagar">$0.00</td>
+          </tr>
+          <tr class="clar-row-red">
+            <td>
+              ISPT (ISR Semanal 2026):
+              <span class="clar-sub" style="color:#ffb3b9;" id="cl_isr_detalle">Cálculo automático DOF 2026</span>
+            </td>
+            <td class="clar-val" id="cl_ispt_val">$0.00</td>
+          </tr>
+          <tr class="clar-row-red">
+            <td>IMSS ($):</td>
+            <td><input type="number" id="cl_imss" class="clar-input" value="191.98" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr class="clar-row-red">
+            <td>Venta empleado ($):</td>
+            <td><input type="number" id="cl_venta_emp" class="clar-input" value="0" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr class="clar-row-red">
+            <td>Cred Empleado ($):</td>
+            <td><input type="number" id="cl_cred_emp" class="clar-input" value="0" step="0.01" oninput="recalcularClaridad()" /></td>
+          </tr>
+          <tr class="clar-row-total">
+            <td>TOTAL NETO:</td>
+            <td class="clar-val" id="cl_total_neto">$0.00</td>
+          </tr>
+        </table>
       </div>
     </div>
 
@@ -815,7 +982,7 @@
     let historialVisitasGlobal = JSON.parse(localStorage.getItem('app_historial_visitas') || '[]');
     let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
 
-    let miUbicacionActual = null; // { lat, lng }
+    let miUbicacionActual = null;
     let planSeleccionadoId = null;
     let tipoEsporadicoActual = 'compromiso';
     let gestionActual = { tipo: null, idOrCu: null, etiqueta: '' };
@@ -833,7 +1000,9 @@
 
     function formatearMoneda(n) {
       const num = isNaN(n) ? 0 : n;
-      return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const signo = num < 0 ? '-' : '';
+      const abs = Math.abs(num);
+      return signo + '$' + abs.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function sumarDiasISO(fechaStr, dias) {
@@ -1015,6 +1184,10 @@
         cargarEstadoReportes();
         recalcularReportes();
       }
+      if (vista === 'claridad') {
+        cargarEstadoClaridad();
+        recalcularClaridad();
+      }
       actualizarResumenMenu();
     }
 
@@ -1071,11 +1244,26 @@
     }
 
     function obtenerSumaSegmentos() {
-      const t12 = (parseFloat(document.getElementById('seg_12_dir').value) || 0) + (parseFloat(document.getElementById('seg_12_ind').value) || 0);
-      const t3  = (parseFloat(document.getElementById('seg_3_dir').value) || 0)  + (parseFloat(document.getElementById('seg_3_ind').value) || 0);
-      const t46 = (parseFloat(document.getElementById('seg_46_dir').value) || 0) + (parseFloat(document.getElementById('seg_46_ind').value) || 0);
-      const t79 = (parseFloat(document.getElementById('seg_79_dir').value) || 0) + (parseFloat(document.getElementById('seg_79_ind').value) || 0);
-      return { t12, t3, t46, t79, totalGeneral: t12 + t3 + t46 + t79 };
+      const d12 = parseFloat(document.getElementById('seg_12_dir').value) || 0;
+      const i12 = parseFloat(document.getElementById('seg_12_ind').value) || 0;
+      const d3  = parseFloat(document.getElementById('seg_3_dir').value) || 0;
+      const i3  = parseFloat(document.getElementById('seg_3_ind').value) || 0;
+      const d46 = parseFloat(document.getElementById('seg_46_dir').value) || 0;
+      const i46 = parseFloat(document.getElementById('seg_46_ind').value) || 0;
+      const d79 = parseFloat(document.getElementById('seg_79_dir').value) || 0;
+      const i79 = parseFloat(document.getElementById('seg_79_ind').value) || 0;
+
+      const t12 = d12 + i12;
+      const t3  = d3 + i3;
+      const t46 = d46 + i46;
+      const t79 = d79 + i79;
+      return {
+        d12, i12, t12,
+        d3, i3, t3,
+        d46, i46, t46,
+        d79, i79, t79,
+        totalGeneral: t12 + t3 + t46 + t79
+      };
     }
 
     function guardarEstadoReportes() {
@@ -1211,6 +1399,7 @@
       document.getElementById('previewAvanceTexto').textContent = construirTextoAvance();
 
       guardarEstadoReportes();
+      recalcularClaridad();
     }
 
     function construirTextoCompromiso() {
@@ -1310,6 +1499,137 @@
     }
 
     // ==========================================
+    // MÓDULO CLARIDAD DE PAGO (CONECTADO + TARIFA ISR 7 DÍAS 2026)
+    // ==========================================
+    const TARIFA_ISR_7_DIAS_2026 = [
+      { inf: 0.01,     sup: 194.46,   cuota: 0.00,     pct: 0.0192 },
+      { inf: 194.47,   sup: 1650.67,  cuota: 3.71,     pct: 0.0640 },
+      { inf: 1650.68,  sup: 2900.87,  cuota: 96.95,    pct: 0.1088 },
+      { inf: 2900.88,  sup: 3372.11,  cuota: 232.96,   pct: 0.1600 },
+      { inf: 3372.12,  sup: 4037.32,  cuota: 308.35,   pct: 0.1792 },
+      { inf: 4037.33,  sup: 8142.75,  cuota: 427.56,   pct: 0.2136 },
+      { inf: 8142.76,  sup: 12834.08, cuota: 1304.45,  pct: 0.2352 },
+      { inf: 12834.09, sup: 24502.45, cuota: 2407.86,  pct: 0.3000 },
+      { inf: 24502.46, sup: 32669.91, cuota: 5908.35,  pct: 0.3200 },
+      { inf: 32669.92, sup: 98009.66, cuota: 8521.94,  pct: 0.3400 },
+      { inf: 98009.67, sup: Infinity, cuota: 30737.49, pct: 0.3500 }
+    ];
+
+    function calcularISPT2026(baseGravable) {
+      if (!baseGravable || baseGravable <= 0) return 0;
+      const tramo = TARIFA_ISR_7_DIAS_2026.find(t => baseGravable >= t.inf && baseGravable <= t.sup)
+        || TARIFA_ISR_7_DIAS_2026[TARIFA_ISR_7_DIAS_2026.length - 1];
+      const excedente = Math.max(0, baseGravable - tramo.inf);
+      return tramo.cuota + (excedente * tramo.pct);
+    }
+
+    function guardarEstadoClaridad() {
+      const data = {
+        sueldoBase: document.getElementById('cl_sueldo_base').value,
+        vigentes8s: document.getElementById('cl_vigentes_8s').value,
+        baseGerencia: document.getElementById('cl_base_gerencia').value,
+        bonoEx: document.getElementById('cl_bono_ex').value,
+        imss: document.getElementById('cl_imss').value,
+        ventaEmp: document.getElementById('cl_venta_emp').value,
+        credEmp: document.getElementById('cl_cred_emp').value
+      };
+      localStorage.setItem('app_claridad_pago', JSON.stringify(data));
+    }
+
+    function cargarEstadoClaridad() {
+      const raw = localStorage.getItem('app_claridad_pago');
+      if (!raw) return;
+      try {
+        const d = JSON.parse(raw);
+        if (d.sueldoBase !== undefined) document.getElementById('cl_sueldo_base').value = d.sueldoBase;
+        if (d.vigentes8s !== undefined) document.getElementById('cl_vigentes_8s').value = d.vigentes8s;
+        if (d.baseGerencia !== undefined) document.getElementById('cl_base_gerencia').value = d.baseGerencia;
+        if (d.bonoEx !== undefined) document.getElementById('cl_bono_ex').value = d.bonoEx;
+        if (d.imss !== undefined) document.getElementById('cl_imss').value = d.imss;
+        if (d.ventaEmp !== undefined) document.getElementById('cl_venta_emp').value = d.ventaEmp;
+        if (d.credEmp !== undefined) document.getElementById('cl_cred_emp').value = d.credEmp;
+      } catch (e) {}
+    }
+
+    function recalcularClaridad() {
+      const segs = obtenerSumaSegmentos();
+      const numSolicitudes = parseFloat(document.getElementById('ap_solicitudes').value) || 0;
+      const paseTotal = parseFloat(document.getElementById('ap_pase_cartera').value) || 0;
+      const gccMeta = parseFloat(document.getElementById('ap_gcc_meta').value) || 0;
+      const gccReal = parseFloat(document.getElementById('ap_gcc_real').value) || 0;
+      const gicReal = segs.totalGeneral;
+
+      // 1. Sueldo base y Tareas de investigación
+      const sueldoBase = parseFloat(document.getElementById('cl_sueldo_base').value) || 0;
+      const montoSolicitudes = numSolicitudes * 25;
+      const vigentes8s = parseFloat(document.getElementById('cl_vigentes_8s').value) || 0;
+      const totalInv = montoSolicitudes + vigentes8s;
+
+      document.getElementById('cl_solicitudes_info').textContent = `${numSolicitudes} solicitudes en Apertura`;
+      document.getElementById('cl_solicitudes_val').textContent = formatearMoneda(montoSolicitudes);
+      document.getElementById('cl_total_inv').textContent = formatearMoneda(totalInv);
+
+      // 2. Variable por cobranza (tabla de comisiones por directa e indirecta)
+      const com12 = (segs.d12 * 0.02) + (segs.i12 * 0.01);
+      const com3  = (segs.d3  * 0.06) + (segs.i3  * 0.03);
+      const com46 = (segs.d46 * 0.12) + (segs.i46 * 0.06);
+      const com79 = (segs.d79 * 0.18) + (segs.i79 * 0.09);
+      const totalCob = com12 + com3 + com46 + com79;
+
+      document.getElementById('cl_sub_12').textContent = `Dir: ${formatearMoneda(segs.d12)} | Ind: ${formatearMoneda(segs.i12)}`;
+      document.getElementById('cl_com_12').textContent = formatearMoneda(com12);
+
+      document.getElementById('cl_sub_3').textContent = `Dir: ${formatearMoneda(segs.d3)} | Ind: ${formatearMoneda(segs.i3)}`;
+      document.getElementById('cl_com_3').textContent = formatearMoneda(com3);
+
+      document.getElementById('cl_sub_46').textContent = `Dir: ${formatearMoneda(segs.d46)} | Ind: ${formatearMoneda(segs.i46)}`;
+      document.getElementById('cl_com_46').textContent = formatearMoneda(com46);
+
+      document.getElementById('cl_sub_79').textContent = `Dir: ${formatearMoneda(segs.d79)} | Ind: ${formatearMoneda(segs.i79)}`;
+      document.getElementById('cl_com_79').textContent = formatearMoneda(com79);
+
+      document.getElementById('cl_total_cob').textContent = formatearMoneda(totalCob);
+
+      // Pase: -0.25% del pase total
+      const paseDescuento = -(paseTotal * 0.0025);
+      document.getElementById('cl_sub_pase').textContent = `Pase en Apertura: ${formatearMoneda(paseTotal)}`;
+      document.getElementById('cl_pase_val').textContent = formatearMoneda(paseDescuento);
+
+      // 3. Bono por gerencia
+      // Participación = Total Cobrado GIC / Cobranza Real de la Gerencia (GCC Real)
+      const eficienciaRatio = gccMeta > 0 ? (gccReal / gccMeta) : 0;
+      const baseGerencia = parseFloat(document.getElementById('cl_base_gerencia').value) || 0;
+      const bolsa = baseGerencia * eficienciaRatio;
+      const participacionRatio = gccReal > 0 ? (gicReal / gccReal) : 0;
+      const totalBonoGer = bolsa * participacionRatio;
+      const bonoEx = parseFloat(document.getElementById('cl_bono_ex').value) || 0;
+
+      document.getElementById('cl_eficiencia_pct').textContent = (eficienciaRatio * 100).toFixed(2) + '%';
+      document.getElementById('cl_bolsa_val').textContent = formatearMoneda(bolsa);
+      document.getElementById('cl_participacion_sub').textContent = `${formatearMoneda(gicReal)} / ${formatearMoneda(gccReal)}`;
+      document.getElementById('cl_participacion_pct').textContent = (participacionRatio * 100).toFixed(2) + '%';
+      document.getElementById('cl_total_bono_ger').textContent = formatearMoneda(totalBonoGer);
+
+      // 4. Total Bruto (A PAGAR), ISPT 2026 y Total Neto
+      const aPagarBruto = Math.max(0, sueldoBase + totalInv + totalCob + paseDescuento + totalBonoGer + bonoEx);
+      const ispt = calcularISPT2026(aPagarBruto);
+      const imss = parseFloat(document.getElementById('cl_imss').value) || 0;
+      const ventaEmp = parseFloat(document.getElementById('cl_venta_emp').value) || 0;
+      const credEmp = parseFloat(document.getElementById('cl_cred_emp').value) || 0;
+
+      const totalNeto = aPagarBruto - ispt - imss - ventaEmp - credEmp;
+
+      document.getElementById('cl_a_pagar').textContent = formatearMoneda(aPagarBruto);
+      document.getElementById('cl_ispt_val').textContent = formatearMoneda(ispt);
+      document.getElementById('cl_total_neto').textContent = formatearMoneda(totalNeto);
+
+      const subClar = document.getElementById('subClaridad');
+      if (subClar) subClar.textContent = formatearMoneda(totalNeto) + ' neto';
+
+      guardarEstadoClaridad();
+    }
+
+    // ==========================================
     // 1. CLIENTES + COORDENADAS GPS + EXPEDIENTE
     // ==========================================
     function toggleFormCliente() {
@@ -1334,7 +1654,6 @@
       clientes.unshift({ cu, nombre, tel, dir, ref, coords: coordsRaw });
       localStorage.setItem('app_clientes', JSON.stringify(clientes));
 
-      // Sincronizar coords en rutaFiltrada y planes si ya existían
       rutaFiltrada.forEach(r => { if (String(r.cu).trim() === cu) r.coords = coordsRaw; });
       planes.forEach(p => { if (String(p.cu).trim() === cu) p.coords = coordsRaw; });
       localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
@@ -2050,7 +2369,6 @@
       const cont = document.getElementById('contenedorRuta');
       const itemsRuta = [];
 
-      // 1. PLANES DE PAGO (Prioridad 1 si vencen hoy o antes; si tienen compromiso futuro a <=3 días entran en Prioridad 2)
       planes.forEach(p => {
         if (p.liquidado) return;
         const prox = obtenerProximoPagoPendiente(p);
@@ -2074,7 +2392,7 @@
         if (!incluir) return;
 
         itemsRuta.push({
-          categoria: esCompromisoActivo ? 2 : 1, // 1 = Plan de Pago, 2 = Compromiso
+          categoria: esCompromisoActivo ? 2 : 1,
           origenTipo: 'plan',
           idOrCu: p.id,
           data: p,
@@ -2085,7 +2403,6 @@
         });
       });
 
-      // 2. ESPORÁDICOS Y AVISOS DE LOCALIZACIÓN (Prioridad 2: Compromisos hasta 3 días antes)
       esporadicos.forEach(e => {
         if (e.cobrada) return;
         const esLoc = e.subtipo === 'localizacion';
@@ -2107,9 +2424,6 @@
         });
       });
 
-      // 3. CLIENTES EN ATRASO DEL EXCEL
-      // Si tiene compromiso generado -> entra como Prioridad 2 (Compromiso, visible hasta 3 días antes)
-      // Si NO tiene compromiso -> entra como Prioridad 3 (Ordenado del más cercano al más lejano)
       const cusConPlan = obtenerSetCUsConPlanActivo();
       rutaFiltrada.forEach(c => {
         if (cusConPlan.has(String(c.cu).trim())) return;
@@ -2131,11 +2445,6 @@
         });
       });
 
-      // ORDENAMIENTO MAESTRO DE LA RUTA:
-      // 1° Pendientes arriba, Gestionadas hoy al final
-      // 2° Categoría: 1 (Planes) -> 2 (Compromisos día/hora) -> 3 (Atraso Excel)
-      // 3° Dentro de Compromisos: fecha y hora más próximas primero, luego distancia GPS
-      // 4° Dentro de Planes y Excel: distancia GPS más cercana primero
       itemsRuta.sort((a, b) => {
         if (a.gestionada !== b.gestionada) return a.gestionada ? 1 : -1;
         if (a.categoria !== b.categoria) return a.categoria - b.categoria;
@@ -2268,7 +2577,6 @@
         `;
       }
 
-      // EXCEL (normal o con compromiso generado)
       const saldoAct = obj.saldoRestante !== undefined ? obj.saldoRestante : obj.pagoRequerido;
       const atrasadoComp = obj.compromisoFecha && obj.compromisoFecha < hoy;
       const badgeCompromiso = obj.compromisoFecha
@@ -2743,7 +3051,8 @@
         rutaFiltrada,
         esporadicos,
         historialVisitasGlobal,
-        reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}')
+        reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}'),
+        claridadPago: JSON.parse(localStorage.getItem('app_claridad_pago') || '{}')
       }, null, 2);
       const blob = new Blob([data], { type: 'application/json' });
       const a = document.createElement('a');
@@ -2767,6 +3076,9 @@
           if (data.reportesDiarios) {
             localStorage.setItem('app_reportes_diarios', JSON.stringify(data.reportesDiarios));
           }
+          if (data.claridadPago) {
+            localStorage.setItem('app_claridad_pago', JSON.stringify(data.claridadPago));
+          }
 
           localStorage.setItem('app_clientes', JSON.stringify(clientes));
           localStorage.setItem('app_planes', JSON.stringify(planes));
@@ -2774,6 +3086,9 @@
           localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
           localStorage.setItem('app_historial_visitas', JSON.stringify(historialVisitasGlobal));
 
+          cargarEstadoReportes();
+          cargarEstadoClaridad();
+          recalcularReportes();
           actualizarResumenMenu();
           alert('Respaldo cargado correctamente.');
         } catch (err) {
@@ -2785,6 +3100,8 @@
 
     llenarOpcionesHoras();
     cargarEstadoReportes();
+    cargarEstadoClaridad();
+    recalcularReportes();
     actualizarResumenMenu();
   </script>
 </body>
