@@ -1,17 +1,16 @@
 {
-  "name": "Control de Ruta y Cartera",
-  "short_name": "Ruta Cartera",
+  "name": "Control de Cartera - Ruta",
+  "short_name": "Cartera",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#0f172a",
+  "theme_color": "#1e293b",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2936/2936758.png",
+      "src": "https://cdn-icons-png.flaticon.com/512/2830/2830284.png",
       "sizes": "512x512",
       "type": "image/png"
     }
   ]
 }
-
