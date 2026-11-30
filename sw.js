@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cartera-v15';
+const CACHE_NAME = 'cartera-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,13 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (
+    event.request.url.includes('script.google.com') ||
+    event.request.url.includes('script.googleusercontent.com')
+  ) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then(cached => {
       return cached || fetch(event.request).catch(() => caches.match('./index.html'));
