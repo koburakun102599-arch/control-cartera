@@ -188,7 +188,7 @@
       <button type="button" class="bell-btn" onclick="abrirAjustes()" title="Ajustes">
         ⚙️
       </button>
-      <button type="button" class="bell-btn" onclick="abrirNotificaciones()" title="Notificaciones">
+      <button type="button" id="btnCampanaNotif" class="bell-btn" onclick="abrirNotificaciones()" title="Notificaciones">
         🔔 <span id="badgeNotif" class="badge-notif">0</span>
       </button>
     </div>
@@ -198,7 +198,8 @@
 
     <!-- VISTA 0: MENÚ PRINCIPAL -->
     <div id="view-menu" class="view active">
-      <div class="menu-grid">
+      <!-- Menú Gestores (GIC) -->
+      <div id="menuGridGestor" class="menu-grid">
         <button type="button" class="menu-card" onclick="irA('ruta', 'Ruta del Día')">
           <span class="menu-icon">🛵</span>
           <span class="menu-title">Ruta</span>
@@ -236,11 +237,63 @@
         </button>
       </div>
 
+      <!-- Menú Líder (923512) -->
+      <div id="menuGridLider" class="menu-grid" style="display:none;">
+        <button type="button" class="menu-card" onclick="irA('lider-reportes', 'Reportes Diarios (Líder)')">
+          <span class="menu-icon">📊</span>
+          <span class="menu-title">Reportes Diarios</span>
+          <span class="menu-sub">En construcción</span>
+        </button>
+
+        <button type="button" class="menu-card" onclick="irA('lider-bd', 'Base de Datos')">
+          <span class="menu-icon">🗄️</span>
+          <span class="menu-title">Base de datos</span>
+          <span class="menu-sub" id="subLiderBD">Sin archivo</span>
+        </button>
+
+        <button type="button" class="menu-card" onclick="irA('lider-asignacion', 'Asignación de Ruta')">
+          <span class="menu-icon">🗺️</span>
+          <span class="menu-title">Asignación de ruta</span>
+          <span class="menu-sub">En construcción</span>
+        </button>
+      </div>
+
       <div id="bloqueRespaldosMenu" style="margin-top:20px; display:flex; gap:8px;">
         <button type="button" class="btn-sec" onclick="exportarRespaldo()">💾 Exportar Respaldo</button>
         <button type="button" class="btn-sec" onclick="document.getElementById('importFile').click()">📥 Importar Respaldo</button>
         <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importarRespaldo(event)" />
       </div>
+    </div>
+
+    <!-- VISTA LÍDER 1: REPORTES DIARIOS (EN BLANCO) -->
+    <div id="view-lider-reportes" class="view">
+      <div class="top-bar">
+        <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
+      </div>
+      <div id="contenedorLiderReportes"></div>
+    </div>
+
+    <!-- VISTA LÍDER 2: BASE DE DATOS (CARGAR EXCEL) -->
+    <div id="view-lider-bd" class="view">
+      <div class="top-bar">
+        <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
+      </div>
+      <div class="card" style="border-left-color:#0d6efd;">
+        <h4 style="margin:0 0 6px;">Cargar Base de Datos (Excel)</h4>
+        <p style="font-size:0.85rem; color:#aaa; margin:0 0 12px;">
+          Sube el archivo Excel general para almacenar la base de datos en esta sesión de Líder.
+        </p>
+        <input type="file" id="inputExcelLider" accept=".xlsx, .xls, .csv" />
+        <div id="statusExcelLider" style="margin-top:10px; font-size:0.9rem; color:#75b798;"></div>
+      </div>
+    </div>
+
+    <!-- VISTA LÍDER 3: ASIGNACIÓN DE RUTA (EN BLANCO) -->
+    <div id="view-lider-asignacion" class="view">
+      <div class="top-bar">
+        <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
+      </div>
+      <div id="contenedorLiderAsignacion"></div>
     </div>
 
     <!-- VISTA 1: RUTA -->
@@ -810,8 +863,8 @@
         <button type="button" class="btn-back" onclick="cerrarModal('modalAjustes')">X</button>
       </div>
 
-      <label style="margin-top:4px; color:#6ea8fe; font-weight:bold;">Nombre de GIC:</label>
-      <input type="text" id="aj_nombre_gic" placeholder="Escribe el nombre de GIC..." />
+      <label style="margin-top:4px; color:#6ea8fe; font-weight:bold;">Nombre de GIC / Líder:</label>
+      <input type="text" id="aj_nombre_gic" placeholder="Escribe el nombre..." />
 
       <label style="color:#6ea8fe; font-weight:bold;">Número de empleado:</label>
       <input type="text" id="aj_num_empleado" inputmode="numeric" placeholder="Escribe el número de empleado..." />
@@ -1040,6 +1093,8 @@
     let historialVisitasGlobal = JSON.parse(localStorage.getItem('app_historial_visitas') || '[]');
     let historialClaridades = JSON.parse(localStorage.getItem('app_claridades_historial') || '[]');
     let ajustesApp = JSON.parse(localStorage.getItem('app_ajustes_usuario') || '{"nombreGic":"","numEmpleado":""}');
+    let baseDatosLider = JSON.parse(localStorage.getItem('app_base_datos_lider') || '[]');
+    let ultimaCargaLider = localStorage.getItem('app_ultima_carga_lider') || 'Sin archivo';
     let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
 
     let miUbicacionActual = null;
@@ -1092,7 +1147,6 @@
       return base.toISOString().split('T')[0];
     }
 
-    // Devuelve true si la fecha objetivo es hoy, pasada, o está dentro de los próximos 3 días
     function estaDentroDeVentana3Dias(fechaObjetivo) {
       if (!fechaObjetivo) return true;
       const limite = sumarDiasISO(hoyISO(), 3);
@@ -1107,24 +1161,62 @@
     }
 
     // ==========================================
-    // AJUSTES DE USUARIO Y PERMISOS POR NÚMERO DE EMPLEADO (979149)
+    // AJUSTES DE USUARIO Y PERMISOS POR ROL (LÍDER 923512 / PRIVILEGIADO 979149 / GESTOR)
     // ==========================================
+    function esLider() {
+      return String(ajustesApp.numEmpleado || '').trim() === '923512';
+    }
+
     function esEmpleadoPrivilegiado() {
       return String(ajustesApp.numEmpleado || '').trim() === '979149';
     }
 
     function aplicarPermisosEmpleado() {
+      const lider = esLider();
       const autorizado = esEmpleadoPrivilegiado();
+
+      const gridGestor = document.getElementById('menuGridGestor');
+      const gridLider = document.getElementById('menuGridLider');
       const cardExcel = document.getElementById('cardMenuExcel');
       const bloqueRespaldos = document.getElementById('bloqueRespaldosMenu');
       const btnRegistroRuta = document.getElementById('btnRegistroEnRuta');
+      const btnCampana = document.getElementById('btnCampanaNotif');
+      const headerTitle = document.getElementById('headerTitle');
 
-      if (cardExcel) cardExcel.style.display = autorizado ? 'flex' : 'none';
-      if (bloqueRespaldos) bloqueRespaldos.style.display = autorizado ? 'flex' : 'none';
-      if (btnRegistroRuta) btnRegistroRuta.style.display = autorizado ? 'inline-block' : 'none';
+      if (lider) {
+        if (gridGestor) gridGestor.style.display = 'none';
+        if (gridLider) gridLider.style.display = 'grid';
+        if (bloqueRespaldos) bloqueRespaldos.style.display = 'none';
+        if (btnCampana) btnCampana.style.display = 'none';
 
-      if (!autorizado && document.getElementById('view-excel').classList.contains('active')) {
-        irA('menu', 'Control de Cartera');
+        if (document.getElementById('view-menu').classList.contains('active') && headerTitle) {
+          headerTitle.textContent = 'Panel de Líder';
+        }
+
+        const vistasGestor = ['ruta', 'clientes', 'planes', 'excel', 'reportes', 'claridad'];
+        if (vistasGestor.some(v => document.getElementById('view-' + v).classList.contains('active'))) {
+          irA('menu', 'Panel de Líder');
+        }
+      } else {
+        if (gridGestor) gridGestor.style.display = 'grid';
+        if (gridLider) gridLider.style.display = 'none';
+        if (btnCampana) btnCampana.style.display = 'inline-block';
+
+        if (cardExcel) cardExcel.style.display = autorizado ? 'flex' : 'none';
+        if (bloqueRespaldos) bloqueRespaldos.style.display = autorizado ? 'flex' : 'none';
+        if (btnRegistroRuta) btnRegistroRuta.style.display = autorizado ? 'inline-block' : 'none';
+
+        if (document.getElementById('view-menu').classList.contains('active') && headerTitle) {
+          headerTitle.textContent = 'Control de Cartera';
+        }
+
+        const vistasLider = ['lider-reportes', 'lider-bd', 'lider-asignacion'];
+        if (vistasLider.some(v => document.getElementById('view-' + v).classList.contains('active'))) {
+          irA('menu', 'Control de Cartera');
+        }
+        if (!autorizado && document.getElementById('view-excel').classList.contains('active')) {
+          irA('menu', 'Control de Cartera');
+        }
       }
     }
 
@@ -1154,6 +1246,36 @@
       actualizarResumenMenu();
       alert('✅ Ajustes guardados.');
     }
+
+    // ==========================================
+    // CARGA EXCEL BASE DE DATOS (SESIÓN LÍDER 923512)
+    // ==========================================
+    document.getElementById('inputExcelLider').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        return alert('No se pudo cargar la librería de Excel. Verifica tu conexión o que xlsx.full.min.js esté accesible.');
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const hoja = workbook.Sheets[workbook.SheetNames[0]];
+        const matriz = XLSX.utils.sheet_to_json(hoja, { header: 1 });
+
+        baseDatosLider = matriz;
+        ultimaCargaLider = matriz.length + ' filas (' + hoyISO() + ')';
+        localStorage.setItem('app_base_datos_lider', JSON.stringify(baseDatosLider));
+        localStorage.setItem('app_ultima_carga_lider', ultimaCargaLider);
+
+        document.getElementById('statusExcelLider').innerHTML =
+          '✅ Base de datos cargada correctamente.<br>Total de filas leídas: <b>' + matriz.length + '</b>.';
+        actualizarResumenMenu();
+      };
+      reader.readAsArrayBuffer(file);
+    });
 
     // ==========================================
     // FUNCIONES GPS Y DISTANCIA HAVERSINE
@@ -1298,9 +1420,11 @@
     }
 
     function irA(vista, titulo) {
-      if (vista === 'excel' && !esEmpleadoPrivilegiado()) {
-        return;
-      }
+      const vistasLider = ['lider-reportes', 'lider-bd', 'lider-asignacion'];
+      if (vistasLider.includes(vista) && !esLider()) return;
+      if (!vistasLider.includes(vista) && vista !== 'menu' && esLider()) return;
+      if (vista === 'excel' && !esEmpleadoPrivilegiado()) return;
+
       limpiarPasesSemanaAnterior();
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById('view-' + vista).classList.add('active');
@@ -1323,6 +1447,10 @@
       if (vista === 'claridad') {
         cargarEstadoClaridad();
         recalcularClaridad();
+      }
+      if (vista === 'lider-bd' && baseDatosLider.length > 0) {
+        document.getElementById('statusExcelLider').innerHTML =
+          `📂 Archivo en memoria: <b>${ultimaCargaLider}</b>`;
       }
       actualizarResumenMenu();
     }
@@ -2851,7 +2979,6 @@
         const fCuota = prox ? prox.fecha : p.vencimiento;
         const tieneCompromiso = Boolean(p.compromisoFecha);
 
-        // Si tiene compromiso y faltan más de 3 días, desaparece de la ruta hasta estar a 3 días o menos
         if (tieneCompromiso && !estaDentroDeVentana3Dias(p.compromisoFecha)) {
           return;
         }
@@ -2870,7 +2997,7 @@
             fechaOrden = p.compromisoFecha;
             horaOrden = p.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Próximos 1 a 3 días
+            prioridad = 5;
             fechaOrden = p.compromisoFecha;
             horaOrden = p.compromisoHora || '23:59';
           }
@@ -2901,7 +3028,6 @@
           if (saldo <= 0) return;
         }
 
-        // Si tiene compromiso/localización programado y faltan más de 3 días, desaparece hasta estar a <= 3 días
         if (e.compromisoFecha && !estaDentroDeVentana3Dias(e.compromisoFecha)) {
           return;
         }
@@ -2918,7 +3044,7 @@
             fechaOrden = e.compromisoFecha;
             horaOrden = e.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Próximos 1 a 3 días
+            prioridad = 5;
             fechaOrden = e.compromisoFecha;
             horaOrden = e.compromisoHora || '23:59';
           }
@@ -2947,7 +3073,6 @@
         const saldo = c.saldoRestante !== undefined ? c.saldoRestante : parsearMontoNumerico(c.pagoRequerido);
         if (c.cobrada || saldo <= 0) return;
 
-        // Si tiene compromiso y faltan más de 3 días, desaparece de la ruta hasta estar a <= 3 días
         if (c.compromisoFecha && !estaDentroDeVentana3Dias(c.compromisoFecha)) {
           return;
         }
@@ -2962,7 +3087,7 @@
             fechaOrden = c.compromisoFecha;
             horaOrden = c.compromisoHora || '23:59';
           } else {
-            prioridad = 5; // Próximos 1 a 3 días
+            prioridad = 5;
             fechaOrden = c.compromisoFecha;
             horaOrden = c.compromisoHora || '23:59';
           }
@@ -3562,6 +3687,9 @@
       limpiarPasesSemanaAnterior();
       aplicarPermisosEmpleado();
 
+      const subLiderBD = document.getElementById('subLiderBD');
+      if (subLiderBD) subLiderBD.textContent = ultimaCargaLider;
+
       const alertas = obtenerAlertasTotales();
       const hoy = hoyISO();
       const cusConPlan = obtenerSetCUsConPlanActivo();
@@ -3602,7 +3730,7 @@
       document.getElementById('subExcel').textContent = ultimaCargaExcel;
 
       const badge = document.getElementById('badgeNotif');
-      if (alertas.length > 0) {
+      if (!esLider() && alertas.length > 0) {
         badge.style.display = 'inline-block';
         badge.textContent = alertas.length;
       } else {
