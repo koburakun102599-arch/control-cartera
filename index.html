@@ -237,7 +237,7 @@
         </button>
       </div>
 
-      <!-- Menú Líder (923512) -->
+      <!-- Menú Líder (923512) — Orden exacto solicitado -->
       <div id="menuGridLider" class="menu-grid" style="display:none;">
         <button type="button" class="menu-card" onclick="irA('lider-reportes', 'Reportes Diarios (Líder)')">
           <span class="menu-icon">📊</span>
@@ -245,16 +245,22 @@
           <span class="menu-sub">En construcción</span>
         </button>
 
-        <button type="button" class="menu-card" onclick="irA('lider-bd', 'Base de Datos')">
-          <span class="menu-icon">🗄️</span>
-          <span class="menu-title">Base de datos</span>
-          <span class="menu-sub" id="subLiderBD">Sin archivo</span>
+        <button type="button" class="menu-card" onclick="irA('lider-indicadores', 'Indicadores')">
+          <span class="menu-icon">📈</span>
+          <span class="menu-title">Indicadores</span>
+          <span class="menu-sub">En construcción</span>
         </button>
 
         <button type="button" class="menu-card" onclick="irA('lider-asignacion', 'Asignación de Ruta')">
           <span class="menu-icon">🗺️</span>
           <span class="menu-title">Asignación de ruta</span>
           <span class="menu-sub">En construcción</span>
+        </button>
+
+        <button type="button" class="menu-card" onclick="irA('lider-bd', 'Base de Datos')">
+          <span class="menu-icon">🗄️</span>
+          <span class="menu-title">Base de datos</span>
+          <span class="menu-sub" id="subLiderBD">Sin cargas</span>
         </button>
       </div>
 
@@ -273,19 +279,12 @@
       <div id="contenedorLiderReportes"></div>
     </div>
 
-    <!-- VISTA LÍDER 2: BASE DE DATOS (CARGAR EXCEL) -->
-    <div id="view-lider-bd" class="view">
+    <!-- VISTA LÍDER 2: INDICADORES (EN BLANCO) -->
+    <div id="view-lider-indicadores" class="view">
       <div class="top-bar">
         <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
       </div>
-      <div class="card" style="border-left-color:#0d6efd;">
-        <h4 style="margin:0 0 6px;">Cargar Base de Datos (Excel)</h4>
-        <p style="font-size:0.85rem; color:#aaa; margin:0 0 12px;">
-          Sube el archivo Excel general para almacenar la base de datos en esta sesión de Líder.
-        </p>
-        <input type="file" id="inputExcelLider" accept=".xlsx, .xls, .csv" />
-        <div id="statusExcelLider" style="margin-top:10px; font-size:0.9rem; color:#75b798;"></div>
-      </div>
+      <div id="contenedorLiderIndicadores"></div>
     </div>
 
     <!-- VISTA LÍDER 3: ASIGNACIÓN DE RUTA (EN BLANCO) -->
@@ -294,6 +293,39 @@
         <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
       </div>
       <div id="contenedorLiderAsignacion"></div>
+    </div>
+
+    <!-- VISTA LÍDER 4: BASE DE DATOS (2 ESPACIOS OCULTOS) -->
+    <div id="view-lider-bd" class="view">
+      <div class="top-bar">
+        <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
+      </div>
+
+      <!-- ESPACIO 1: LISTADO MAESTRO SEMANAL (LUNES O MARTES) -->
+      <div class="card" style="border-left-color:#0d6efd;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <h4 style="margin:0; color:#6ea8fe;">1. Listado Maestro Semanal (Lunes / Martes)</h4>
+          <span class="tag tag-sa">Inicio de semana</span>
+        </div>
+        <p style="font-size:0.83rem; color:#bbb; margin:0 0 10px; line-height:1.45;">
+          Agrega clientes nuevos a la base oculta (sin sobrescribir existentes), compara contra la semana anterior y actualiza al final la cartera en atraso (<b>Col K</b> semanas, <b>Col M</b> saldo total, <b>Col P</b> pago requerido).
+        </p>
+        <input type="file" id="inputExcelLiderSemanal" accept=".xlsx, .xls, .csv" />
+        <div id="statusExcelLiderSemanal" style="margin-top:10px; font-size:0.86rem;"></div>
+      </div>
+
+      <!-- ESPACIO 2: ACTUALIZACIÓN DIARIA DE CARTERA -->
+      <div class="card" style="border-left-color:#198754;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <h4 style="margin:0; color:#75b798;">2. Actualización Diaria de Cartera</h4>
+          <span class="tag tag-ok">Seguimiento</span>
+        </div>
+        <p style="font-size:0.83rem; color:#bbb; margin:0 0 10px; line-height:1.45;">
+          Agrega clientes nuevos si faltan, clasifica abonos y atrasos comparando <b>Col P</b> y <b>Col K</b> contra la cartera oculta y actualiza al final <b>Col K</b>, <b>Col M</b> y <b>Col P</b>.
+        </p>
+        <input type="file" id="inputExcelLiderDiario" accept=".xlsx, .xls, .csv" />
+        <div id="statusExcelLiderDiario" style="margin-top:10px; font-size:0.86rem;"></div>
+      </div>
     </div>
 
     <!-- VISTA 1: RUTA -->
@@ -1093,8 +1125,13 @@
     let historialVisitasGlobal = JSON.parse(localStorage.getItem('app_historial_visitas') || '[]');
     let historialClaridades = JSON.parse(localStorage.getItem('app_claridades_historial') || '[]');
     let ajustesApp = JSON.parse(localStorage.getItem('app_ajustes_usuario') || '{"nombreGic":"","numEmpleado":""}');
-    let baseDatosLider = JSON.parse(localStorage.getItem('app_base_datos_lider') || '[]');
-    let ultimaCargaLider = localStorage.getItem('app_ultima_carga_lider') || 'Sin archivo';
+
+    // BASE DE DATOS OCULTA EXCLUSIVA DEL LÍDER (923512)
+    let liderClientesOcultos = JSON.parse(localStorage.getItem('app_lider_clientes_ocultos') || '{}');
+    let liderCarteraOculta = JSON.parse(localStorage.getItem('app_lider_cartera_oculta') || '{}');
+    let liderUltimoResumenSemanal = localStorage.getItem('app_lider_resumen_semanal') || '';
+    let liderUltimoResumenDiario = localStorage.getItem('app_lider_resumen_diario') || '';
+
     let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
 
     let miUbicacionActual = null;
@@ -1210,7 +1247,7 @@
           headerTitle.textContent = 'Control de Cartera';
         }
 
-        const vistasLider = ['lider-reportes', 'lider-bd', 'lider-asignacion'];
+        const vistasLider = ['lider-reportes', 'lider-indicadores', 'lider-asignacion', 'lider-bd'];
         if (vistasLider.some(v => document.getElementById('view-' + v).classList.contains('active'))) {
           irA('menu', 'Control de Cartera');
         }
@@ -1248,33 +1285,266 @@
     }
 
     // ==========================================
-    // CARGA EXCEL BASE DE DATOS (SESIÓN LÍDER 923512)
+    // BASE DE DATOS OCULTA DEL LÍDER (923512)
     // ==========================================
-    document.getElementById('inputExcelLider').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
+    function leerMatrizExcel(file, callback) {
       if (typeof XLSX === 'undefined') {
-        return alert('No se pudo cargar la librería de Excel. Verifica tu conexión o que xlsx.full.min.js esté accesible.');
+        alert('No se pudo cargar la librería de Excel. Verifica tu conexión o que xlsx.full.min.js esté accesible.');
+        return;
       }
-
       const reader = new FileReader();
       reader.onload = function(evt) {
         const data = new Uint8Array(evt.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
         const hoja = workbook.Sheets[workbook.SheetNames[0]];
         const matriz = XLSX.utils.sheet_to_json(hoja, { header: 1 });
-
-        baseDatosLider = matriz;
-        ultimaCargaLider = matriz.length + ' filas (' + hoyISO() + ')';
-        localStorage.setItem('app_base_datos_lider', JSON.stringify(baseDatosLider));
-        localStorage.setItem('app_ultima_carga_lider', ultimaCargaLider);
-
-        document.getElementById('statusExcelLider').innerHTML =
-          '✅ Base de datos cargada correctamente.<br>Total de filas leídas: <b>' + matriz.length + '</b>.';
-        actualizarResumenMenu();
+        callback(matriz);
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    function extraerFilaLider(fila) {
+      if (!fila || fila.length === 0) return null;
+      const cu = fila[1] !== undefined && fila[1] !== null ? String(fila[1]).trim() : '';
+      if (!cu || cu.toLowerCase() === 'cliente unico' || cu.toLowerCase() === 'cliente único' || cu.toLowerCase() === 'cu') {
+        return null;
+      }
+
+      const zona = fila[0] !== undefined && fila[0] !== null ? String(fila[0]).trim() : '';
+      const nombre = fila[2] !== undefined && fila[2] !== null ? String(fila[2]).trim() : '';
+      const dir = fila[3] !== undefined && fila[3] !== null ? String(fila[3]).trim() : '';
+      const planPago = fila[6] !== undefined && fila[6] !== null ? String(fila[6]).trim() : '';
+      const saRaw = fila[10] !== undefined && fila[10] !== null ? String(fila[10]).trim() : '0';
+      const saNum = parseInt(saRaw.replace(/\D/g, ''), 10) || 0;
+      const diaPago = fila[11] !== undefined && fila[11] !== null ? String(fila[11]).trim() : '';
+      const saldoCuenta = parsearMontoNumerico(fila[12]);
+      const pagoRequerido = parsearMontoNumerico(fila[15]);
+
+      return {
+        zona,
+        cu,
+        nombre,
+        dir,
+        planPago,
+        diaPago,
+        semanasAtraso: saNum,
+        saldoCuenta,
+        pagoRequerido
+      };
+    }
+
+    // ESPACIO 1: LISTADO MAESTRO SEMANAL (Lunes o Martes)
+    document.getElementById('inputExcelLiderSemanal').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file || !esLider()) return;
+
+      leerMatrizExcel(file, function(matriz) {
+        let clientesNuevos = 0;
+        let clientesYaExistentes = 0;
+
+        const habiaSemanaAnterior = Object.keys(liderCarteraOculta).length > 0;
+        let subioCuentaNoAbono = 0;
+        let noSeMovioUnPago = 0;
+        let bajoAtraso = 0;
+        let nuevosEnAtraso = 0;
+
+        const nuevaCarteraOculta = {};
+        const fechaProceso = hoyISO();
+
+        matriz.forEach(fila => {
+          const item = extraerFilaLider(fila);
+          if (!item) return;
+
+          // PASO 1: Agregar cliente oculto SOLO si no existe aún (sin sobrescribir)
+          if (!liderClientesOcultos[item.cu]) {
+            liderClientesOcultos[item.cu] = {
+              zona: item.zona,
+              cu: item.cu,
+              nombre: item.nombre,
+              dir: item.dir,
+              planPago: item.planPago,
+              diaPago: item.diaPago,
+              fechaAlta: fechaProceso
+            };
+            clientesNuevos++;
+          } else {
+            clientesYaExistentes++;
+          }
+
+          // PASO 2: Clasificar comparando contra la cartera oculta de la semana anterior
+          const prev = liderCarteraOculta[item.cu];
+          let estatusSemanal = 'Nuevo en semana';
+
+          if (habiaSemanaAnterior && prev) {
+            const diffPagoReq = Math.round((item.pagoRequerido - prev.pagoRequerido) * 100) / 100;
+            const diffSemanas = item.semanasAtraso - prev.semanasAtraso;
+
+            if (item.semanasAtraso === 0 && prev.semanasAtraso > 0) {
+              estatusSemanal = 'Liquidó atraso';
+              bajoAtraso++;
+            } else if (diffPagoReq > 1 || diffSemanas > 0) {
+              estatusSemanal = 'No abonó (subió su cuenta)';
+              subioCuentaNoAbono++;
+            } else if (Math.abs(diffPagoReq) <= 1 && diffSemanas === 0) {
+              estatusSemanal = 'No se movió (abonó 1 pago)';
+              noSeMovioUnPago++;
+            } else if (diffPagoReq < -1 || diffSemanas < 0) {
+              estatusSemanal = 'Bajó atraso';
+              bajoAtraso++;
+            }
+          } else if (item.semanasAtraso > 0 || item.pagoRequerido > 0) {
+            nuevosEnAtraso++;
+          }
+
+          // PASO 3 (AL FINAL): Actualizar saldos de la cartera oculta (Col K, Col M, Col P)
+          if (item.semanasAtraso > 0 || item.pagoRequerido > 0 || item.saldoCuenta > 0) {
+            nuevaCarteraOculta[item.cu] = {
+              cu: item.cu,
+              semanasAtraso: item.semanasAtraso,     // Columna K
+              saldoCuenta: item.saldoCuenta,         // Columna M
+              pagoRequerido: item.pagoRequerido,     // Columna P
+              semanasBaseSemana: item.semanasAtraso,
+              pagoReqBaseSemana: item.pagoRequerido,
+              estatusSemanal: estatusSemanal,
+              estatusDiario: 'Sin movimiento diario',
+              ultimaActualizacion: fechaProceso
+            };
+          }
+        });
+
+        // Contabilizar cuentas que estaban en atraso la semana pasada y salieron en esta
+        if (habiaSemanaAnterior) {
+          Object.keys(liderCarteraOculta).forEach(cuPrev => {
+            if (!nuevaCarteraOculta[cuPrev] && liderCarteraOculta[cuPrev].semanasAtraso > 0) {
+              bajoAtraso++;
+            }
+          });
+        }
+
+        liderCarteraOculta = nuevaCarteraOculta;
+        localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
+        localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
+
+        let htmlResumen = `
+          <div style="background:#141416; border:1px solid #2c2c2e; border-radius:8px; padding:10px; line-height:1.55;">
+            <div style="color:#75b798; font-weight:bold;">✅ Listado Maestro procesado (${fechaProceso})</div>
+            <div>• Clientes nuevos agregados: <b>${clientesNuevos}</b></div>
+            <div>• Clientes ya existentes conservados: <b>${clientesYaExistentes}</b></div>
+            <div>• Cartera oculta actualizada (Col K, M, P): <b>${Object.keys(liderCarteraOculta).length}</b> cuentas</div>
+        `;
+
+        if (habiaSemanaAnterior) {
+          htmlResumen += `
+            <hr style="border-color:#2c2c2e; margin:8px 0;">
+            <div style="color:#6ea8fe; font-weight:bold;">📊 Comparativa vs Semana Anterior:</div>
+            <div>• No abonó (subió su cuenta): <b style="color:#ff858f;">${subioCuentaNoAbono}</b></div>
+            <div>• No se movió (abonó 1 pago): <b style="color:#ffc107;">${noSeMovioUnPago}</b></div>
+            <div>• Bajó atraso / liquidó: <b style="color:#75b798;">${bajoAtraso}</b></div>
+            <div>• Nuevos ingresos en atraso: <b>${nuevosEnAtraso}</b></div>
+          `;
+        }
+
+        htmlResumen += `</div>`;
+        liderUltimoResumenSemanal = htmlResumen;
+        localStorage.setItem('app_lider_resumen_semanal', htmlResumen);
+        document.getElementById('statusExcelLiderSemanal').innerHTML = htmlResumen;
+        actualizarResumenMenu();
+        e.target.value = '';
+      });
+    });
+
+    // ESPACIO 2: ACTUALIZACIÓN DIARIA DE CARTERA
+    document.getElementById('inputExcelLiderDiario').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file || !esLider()) return;
+
+      leerMatrizExcel(file, function(matriz) {
+        let clientesNuevos = 0;
+        let realizaronAbono = 0;
+        let sinAbono = 0;
+        let ganoSemanaAtraso = 0;
+        const fechaProceso = hoyISO();
+
+        matriz.forEach(fila => {
+          const item = extraerFilaLider(fila);
+          if (!item) return;
+
+          // PASO 1: Agregar clientes nuevos si faltan en la base oculta (sin sobrescribir)
+          if (!liderClientesOcultos[item.cu]) {
+            liderClientesOcultos[item.cu] = {
+              zona: item.zona,
+              cu: item.cu,
+              nombre: item.nombre,
+              dir: item.dir,
+              planPago: item.planPago,
+              diaPago: item.diaPago,
+              fechaAlta: fechaProceso
+            };
+            clientesNuevos++;
+          }
+
+          // PASO 2: Clasificar comparando Col P y Col K contra la cartera oculta actual
+          const regCartera = liderCarteraOculta[item.cu];
+          if (regCartera) {
+            const diffPagoReq = Math.round((item.pagoRequerido - regCartera.pagoRequerido) * 100) / 100;
+            const diffSemanas = item.semanasAtraso - regCartera.semanasAtraso;
+
+            if (diffSemanas > 0) {
+              regCartera.estatusDiario = `Ganó +${diffSemanas} sem de atraso (${item.semanasAtraso} SA)`;
+              ganoSemanaAtraso++;
+            } else if (diffPagoReq < -0.5 || (regCartera.pagoRequerido > 0 && item.pagoRequerido === 0)) {
+              const montoAbonadoEst = Math.max(0, Math.round((regCartera.pagoRequerido - item.pagoRequerido) * 100) / 100);
+              regCartera.estatusDiario = item.pagoRequerido === 0
+                ? `Liquidó atraso (-$${montoAbonadoEst.toLocaleString('es-MX')})`
+                : `Realizó abono (-$${montoAbonadoEst.toLocaleString('es-MX')})`;
+              realizaronAbono++;
+            } else {
+              regCartera.estatusDiario = 'Sin abono (mismo atraso)';
+              sinAbono++;
+            }
+
+            // PASO 3 (AL FINAL): Actualizar saldos de la cartera oculta (Col K, Col M, Col P)
+            regCartera.semanasAtraso = item.semanasAtraso; // Columna K
+            regCartera.saldoCuenta = item.saldoCuenta;     // Columna M
+            regCartera.pagoRequerido = item.pagoRequerido; // Columna P
+            regCartera.ultimaActualizacion = fechaProceso;
+          } else if (item.semanasAtraso > 0 || item.pagoRequerido > 0 || item.saldoCuenta > 0) {
+            sinAbono++;
+            liderCarteraOculta[item.cu] = {
+              cu: item.cu,
+              semanasAtraso: item.semanasAtraso,     // Columna K
+              saldoCuenta: item.saldoCuenta,         // Columna M
+              pagoRequerido: item.pagoRequerido,     // Columna P
+              semanasBaseSemana: item.semanasAtraso,
+              pagoReqBaseSemana: item.pagoRequerido,
+              estatusSemanal: 'Ingreso intersemanal',
+              estatusDiario: 'Sin abono (nuevo en actualización)',
+              ultimaActualizacion: fechaProceso
+            };
+          }
+        });
+
+        localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
+        localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
+
+        const htmlResumen = `
+          <div style="background:#141416; border:1px solid #2c2c2e; border-radius:8px; padding:10px; line-height:1.55;">
+            <div style="color:#75b798; font-weight:bold;">✅ Actualización Diaria procesada (${fechaProceso})</div>
+            <div>• Clientes nuevos agregados a base oculta: <b>${clientesNuevos}</b></div>
+            <hr style="border-color:#2c2c2e; margin:8px 0;">
+            <div style="color:#6ea8fe; font-weight:bold;">📊 Clasificación del día (antes de actualizar Col K, M, P):</div>
+            <div>• Realizaron abono (bajó Col P): <b style="color:#75b798;">${realizaronAbono}</b></div>
+            <div>• No han realizado abono: <b style="color:#ffc107;">${sinAbono}</b></div>
+            <div>• Ganaron 1 semana más de atraso (Col K): <b style="color:#ff858f;">${ganoSemanaAtraso}</b></div>
+          </div>
+        `;
+
+        liderUltimoResumenDiario = htmlResumen;
+        localStorage.setItem('app_lider_resumen_diario', htmlResumen);
+        document.getElementById('statusExcelLiderDiario').innerHTML = htmlResumen;
+        actualizarResumenMenu();
+        e.target.value = '';
+      });
     });
 
     // ==========================================
@@ -1420,7 +1690,7 @@
     }
 
     function irA(vista, titulo) {
-      const vistasLider = ['lider-reportes', 'lider-bd', 'lider-asignacion'];
+      const vistasLider = ['lider-reportes', 'lider-indicadores', 'lider-asignacion', 'lider-bd'];
       if (vistasLider.includes(vista) && !esLider()) return;
       if (!vistasLider.includes(vista) && vista !== 'menu' && esLider()) return;
       if (vista === 'excel' && !esEmpleadoPrivilegiado()) return;
@@ -1448,9 +1718,13 @@
         cargarEstadoClaridad();
         recalcularClaridad();
       }
-      if (vista === 'lider-bd' && baseDatosLider.length > 0) {
-        document.getElementById('statusExcelLider').innerHTML =
-          `📂 Archivo en memoria: <b>${ultimaCargaLider}</b>`;
+      if (vista === 'lider-bd') {
+        if (liderUltimoResumenSemanal) {
+          document.getElementById('statusExcelLiderSemanal').innerHTML = liderUltimoResumenSemanal;
+        }
+        if (liderUltimoResumenDiario) {
+          document.getElementById('statusExcelLiderDiario').innerHTML = liderUltimoResumenDiario;
+        }
       }
       actualizarResumenMenu();
     }
@@ -2886,7 +3160,7 @@
     }
 
     // ==========================================
-    // 4. LECTURA DE EXCEL (B, K, L, P)
+    // 4. LECTURA DE EXCEL (B, K, L, P) — GESTOR
     // ==========================================
     document.getElementById('inputExcel').addEventListener('change', function(e) {
       const file = e.target.files[0];
@@ -3688,7 +3962,13 @@
       aplicarPermisosEmpleado();
 
       const subLiderBD = document.getElementById('subLiderBD');
-      if (subLiderBD) subLiderBD.textContent = ultimaCargaLider;
+      if (subLiderBD) {
+        const totalOcultos = Object.keys(liderClientesOcultos).length;
+        const totalCartera = Object.keys(liderCarteraOculta).length;
+        subLiderBD.textContent = totalOcultos > 0
+          ? `${totalOcultos} clientes · ${totalCartera} en atraso`
+          : 'Sin cargas';
+      }
 
       const alertas = obtenerAlertasTotales();
       const hoy = hoyISO();
