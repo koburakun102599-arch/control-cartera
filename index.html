@@ -951,6 +951,13 @@
     <select id="selectGicDestinoLider"></select>
     <label>O escribe un nombre de GIC nuevo directamente:</label>
     <input type="text" id="inputGicDestinoManual" placeholder="Nombre del GIC (opcional si elegiste arriba)" />
+
+    <label style="color:#0dcaf0; font-weight:bold;">⏳ Tiempo de asignación (en días):</label>
+    <input type="number" id="inputDiasAsignacionGic" min="1" max="30" value="1" placeholder="Ej. 1 (solo hoy), 2, 3..." />
+    <div style="font-size:0.76rem; color:#999; margin-top:-2px;">
+      * <b>1</b> = solo hoy · <b>2</b> = hoy y mañana · Al vencer el plazo se libera automáticamente.
+    </div>
+
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button type="button" class="btn-success" style="margin-top:0;" onclick="confirmarAsignacionGic()">✅ Asignar Cuentas</button>
       <button type="button" class="btn-sec" style="margin-top:0; border-color:#dc3545; color:#ff858f;" onclick="quitarAsignacionSeleccionadas()">Quitar GIC</button>
@@ -969,6 +976,13 @@
       Repartirá al azar y de forma equitativa <b style="color:#ffc107;" id="lblCantAsigAleatoria">0</b> cuentas entre los GICs que marques abajo:
     </p>
     <div id="listaCheckGicsAleatorios" class="hist-block" style="margin-top:6px;"></div>
+
+    <label style="color:#ffc107; font-weight:bold;">⏳ Tiempo de asignación (en días):</label>
+    <input type="number" id="inputDiasAsignacionAleatoria" min="1" max="30" value="1" placeholder="Ej. 1 (solo hoy), 2, 3..." />
+    <div style="font-size:0.76rem; color:#999; margin-top:-2px;">
+      * <b>1</b> = solo hoy · <b>2</b> = hoy y mañana · Al vencer el plazo se libera automáticamente.
+    </div>
+
     <button type="button" class="btn-warn" style="width:100%; margin-top:12px; padding:12px;" onclick="confirmarAsignacionAleatoria()">🎲 Repartir Aleatoriamente</button>
   </div>
 </div>
@@ -1359,6 +1373,16 @@
     return m ? m[1].trim() : '';
   }
 
+  function extraerAsigHastaDeNotas(notasStr) {
+    const m = String(notasStr || '').match(/ASIG_HASTA:\s*(\d{4}-\d{2}-\d{2})/i);
+    return m ? m[1].trim() : '';
+  }
+
+  function extraerAsigDiasDeNotas(notasStr) {
+    const m = String(notasStr || '').match(/ASIG_DIAS:\s*(\d+)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
   function extraerHistorialDeNotas(notasStr) {
     const txt = String(notasStr || '');
     const idx = txt.indexOf('HIST:');
@@ -1379,6 +1403,10 @@
     if (reg.zona) partes.push(`Zona: ${reg.zona}`);
     if (reg.diaPago) partes.push(`Día: ${reg.diaPago}`);
     if (reg.coords) partes.push(`GPS: ${reg.coords}`);
+    if (reg.asignadoA && reg.asignadoHasta) {
+      partes.push(`ASIG_HASTA: ${reg.asignadoHasta}`);
+      if (reg.asignadoDias) partes.push(`ASIG_DIAS: ${reg.asignadoDias}`);
+    }
     const hist = Array.isArray(reg.historialVisitas) ? reg.historialVisitas.slice(0, 15) : [];
     if (hist.length > 0) {
       const histTxt = hist.map(h => `[${h.fecha || ''}] ${h.gicNombre || 'GIC'}: ${h.resultado || ''}${h.nota ? ' (' + h.nota + ')' : ''}`).join(' || ');
@@ -1387,7 +1415,25 @@
     return partes.join(' | ');
   }
 
+  function limpiarAsignacionesExpiradasLider() {
+    const hoy = hoyISO();
+    let huboCambios = false;
+    Object.values(liderCarteraOculta).forEach(reg => {
+      if (reg.asignadoA && reg.asignadoHasta && reg.asignadoHasta < hoy) {
+        reg.asignadoA = '';
+        reg.asignadoHasta = '';
+        reg.asignadoDias = 0;
+        huboCambios = true;
+      }
+    });
+    if (huboCambios) {
+      localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
+    }
+    return huboCambios;
+  }
+
   async function subirBaseLiderANube(mostrarAlerta) {
+    limpiarAsignacionesExpiradasLider();
     const universo = obtenerUniversoCuentasLider();
     if (universo.length === 0) {
       if (mostrarAlerta) alert('No hay cuentas en la cartera oculta para sincronizar.');
@@ -1401,7 +1447,7 @@
       telefono: c.tel || '',
       saldo: String(c.saldoCuenta || 0),
       pago_requerido: String(c.pagoRequerido || 0),
-      gic_num: obtenerNumPorNombreGic(c.asignadoA),
+      gic_num: c.asignadoA ? obtenerNumPorNombreGic(c.asignadoA) : '',
       gic_nombre: c.asignadoA || '',
       estatus: c.estatusDiario || c.estatusSemanal || 'Pendiente',
       etiqueta: c.saBase === 6 ? 'Pase (6 SA)' : `${c.saBase} SA`,
@@ -1429,6 +1475,7 @@
       const cuentasNube = await apiGetCuentas();
       if (!cuentasNube) return;
       let actualizadas = 0;
+      const hoy = hoyISO();
 
       cuentasNube.forEach(cn => {
         const cu = String(cn.id_cuenta || '').trim();
@@ -1436,7 +1483,21 @@
         const reg = liderCarteraOculta[cu];
         const cli = liderClientesOcultos[cu] || {};
 
-        if (cn.gic_nombre !== undefined) reg.asignadoA = String(cn.gic_nombre || '').trim();
+        const asigHastaNube = extraerAsigHastaDeNotas(cn.notas);
+        const asigDiasNube = extraerAsigDiasDeNotas(cn.notas);
+
+        if (cn.gic_nombre !== undefined) {
+          const gicNom = String(cn.gic_nombre || '').trim();
+          if (gicNom && asigHastaNube && asigHastaNube < hoy) {
+            reg.asignadoA = '';
+            reg.asignadoHasta = '';
+            reg.asignadoDias = 0;
+          } else {
+            reg.asignadoA = gicNom;
+            if (asigHastaNube) reg.asignadoHasta = asigHastaNube;
+            if (asigDiasNube) reg.asignadoDias = asigDiasNube;
+          }
+        }
 
         // Guardar teléfono y ubicación GPS agregados por los GIC en la cartera invisible
         const telNube = String(cn.telefono || '').trim();
@@ -1469,8 +1530,12 @@
         }
       });
 
+      const huboExpiradas = limpiarAsignacionesExpiradasLider();
       localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
       localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
+      if (huboExpiradas) {
+        subirBaseLiderANube(false);
+      }
       renderAsignacionLider();
       actualizarResumenMenu();
       if (mostrarAlerta) alert(`✅ Nube consultada (${actualizadas} cuentas con actualización de GIC).`);
@@ -1492,19 +1557,30 @@
       const cuentasNube = await apiGetCuentas();
       if (!cuentasNube) return;
 
+      const hoy = hoyISO();
+      const cusPreviosAsignados = new Set(
+        rutaFiltrada.filter(r => r.asignadaPorLider).map(r => String(r.cu).trim())
+      );
+
       const misCuentasNube = cuentasNube.filter(c => {
         const gNum = String(c.gic_num || '').trim();
         const gNom = String(c.gic_nombre || '').trim().toLowerCase();
         const matchNum = miNum && gNum && gNum === miNum;
         const matchNombre = miNombre && gNom && (gNom === miNombre || gNom.includes(miNombre) || miNombre.includes(gNom));
-        return matchNum || matchNombre;
+        if (!matchNum && !matchNombre) return false;
+
+        // Verificar vigencia en días asignada por el líder
+        const asigHasta = extraerAsigHastaDeNotas(c.notas);
+        if (asigHasta && asigHasta < hoy) return false;
+
+        return true;
       });
 
       const mapaMisCUsNube = new Map(misCuentasNube.map(c => [String(c.id_cuenta || '').trim(), c]));
       const mapaPrevio = new Map(rutaFiltrada.map(r => [String(r.cu).trim(), r]));
       const mapaClientes = new Map(clientes.map(c => [String(c.cu).trim(), c]));
       const nuevaRuta = [];
-      let agregadas = 0;
+      const cuentasNuevasAsignadas = [];
 
       // Conservar cuentas locales que NO eran de asignación nube (ej. Excel local de 979149)
       rutaFiltrada.forEach(r => {
@@ -1514,8 +1590,7 @@
         }
       });
 
-      // Solo mantener/agregar cuentas que siguen asignadas por el líder en la nube;
-      // si el líder las desasignó, desaparecen de la ruta del GIC.
+      // Solo mantener/agregar cuentas vigentes asignadas por el líder en la nube
       misCuentasNube.forEach(cn => {
         const cu = String(cn.id_cuenta || '').trim();
         if (!cu) return;
@@ -1528,11 +1603,12 @@
         const saMatch = String(cn.etiqueta || '').match(/(\d+)\s*SA/i);
         const saNum = saMatch ? parseInt(saMatch[1], 10) : (previo ? previo.saNum : 3);
         const coordsNube = extraerCoordsDeNotas(cn.notas);
+        const asigHasta = extraerAsigHastaDeNotas(cn.notas);
+        const asigDias = extraerAsigDiasDeNotas(cn.notas);
         const histNube = extraerHistorialDeNotas(cn.notas);
         const telFinal = String(cn.telefono || '').trim() || (previo ? previo.tel : '') || cliLocal.tel || '';
         const coordsFinal = coordsNube || (previo ? previo.coords : '') || cliLocal.coords || '';
 
-        // Combinar visitas locales con historial previo de otros GICs
         const visitasCombinadas = (previo && Array.isArray(previo.visitas) && previo.visitas.length > 0)
           ? previo.visitas
           : histNube;
@@ -1566,11 +1642,16 @@
           compromisoHora: compHora,
           avisoLocalizacion: avisoLoc,
           asignadaPorLider: true,
+          asignadoHasta: asigHasta || '',
+          asignadoDias: asigDias || 0,
           cobrada: (previo && previo.cobrada) || saldoCalc <= 0 || String(cn.estatus || '').toLowerCase().includes('liquidado')
         };
 
+        if (!cusPreviosAsignados.has(cu)) {
+          cuentasNuevasAsignadas.push(registroRuta);
+        }
+
         nuevaRuta.push(registroRuta);
-        agregadas++;
       });
 
       rutaFiltrada = nuevaRuta;
@@ -1579,7 +1660,33 @@
 
       renderRuta();
       actualizarResumenMenu();
-      if (mostrarAlerta) alert(`✅ Ruta sincronizada (${ajustesApp.nombreGic}): ${agregadas} cuentas asignadas activas.`);
+
+      const asignadasActivas = nuevaRuta.filter(x => x.asignadaPorLider);
+      if (mostrarAlerta || cuentasNuevasAsignadas.length > 0) {
+        const liderInfo = CATALOGO_EMPLEADOS['923512'];
+        const liderEtiqueta = liderInfo ? `${liderInfo.nombre} (923512)` : 'Líder (923512)';
+        const listaMostrar = (cuentasNuevasAsignadas.length > 0 && !mostrarAlerta)
+          ? cuentasNuevasAsignadas
+          : asignadasActivas;
+
+        if (listaMostrar.length === 0) {
+          if (mostrarAlerta) {
+            alert(`✅ Ruta sincronizada (${ajustesApp.nombreGic}).\n\nEl líder ${liderEtiqueta} no tiene cuentas asignadas activas para ti en este momento.`);
+          }
+        } else {
+          const encabezado = (!mostrarAlerta && cuentasNuevasAsignadas.length > 0)
+            ? `📩 ¡Nuevas cuentas asignadas por ${liderEtiqueta}!\nTotal nuevas: ${cuentasNuevasAsignadas.length}\n\n`
+            : `✅ Ruta sincronizada (${ajustesApp.nombreGic})\nEl líder ${liderEtiqueta} te asignó ${asignadasActivas.length} cuenta(s):\n\n`;
+
+          const detalleCuentas = listaMostrar.map((c, idx) => {
+            const paseTxt = c.saNum === 6 ? ' [⚠️ PASE 6 SA]' : ` [${c.saNum} SA]`;
+            const vigTxt = c.asignadoHasta ? ` · Vigencia hasta: ${c.asignadoHasta}` : '';
+            return `${idx + 1}. ${c.nombre} (CU: ${c.cu})${paseTxt}\n   Req: ${formatearMoneda(c.saldoRestante)}${vigTxt}`;
+          }).join('\n');
+
+          alert(encabezado + detalleCuentas);
+        }
+      }
     } catch (err) {
       if (mostrarAlerta) alert('⚠️ No se pudo sincronizar con la nube. Verifica tu conexión a internet.');
     }
@@ -1595,6 +1702,10 @@
       const notasParts = [];
       if (regOpcional.diaPago) notasParts.push(`Día: ${regOpcional.diaPago}`);
       if (regOpcional.coords) notasParts.push(`GPS: ${regOpcional.coords}`);
+      if (regOpcional.asignadoHasta) {
+        notasParts.push(`ASIG_HASTA: ${regOpcional.asignadoHasta}`);
+        if (regOpcional.asignadoDias) notasParts.push(`ASIG_DIAS: ${regOpcional.asignadoDias}`);
+      }
       if (Array.isArray(regOpcional.visitas) && regOpcional.visitas.length > 0) {
         const histTxt = regOpcional.visitas.slice(0, 15).map(v =>
           `[${v.fecha || hoyISO()}] ${v.gicNombre || gicFirma}: ${v.resultado || ''}${v.nota ? ' (' + v.nota + ')' : ''}`
@@ -1681,9 +1792,9 @@
     return base.toISOString().split('T')[0];
   }
 
-  function estaDentroDeVentana3Dias(fechaObjetivo) {
+  function estaDentroDeVentana2Dias(fechaObjetivo) {
     if (!fechaObjetivo) return true;
-    const limite = sumarDiasISO(hoyISO(), 3);
+    const limite = sumarDiasISO(hoyISO(), 2);
     return fechaObjetivo <= limite;
   }
 
@@ -1733,7 +1844,7 @@
       if (gridLider) gridLider.style.display = 'none';
       if (btnCampana) btnCampana.style.display = 'inline-block';
       if (cardExcel) cardExcel.style.display = autorizado ? 'flex' : 'none';
-      if (bloqueRespaldos) bloqueRespaldos.style.display = autorizado ? 'flex' : 'none';
+      if (bloqueRespaldos) bloqueRespaldos.style.display = 'flex';
       if (btnRegistroRuta) btnRegistroRuta.style.display = autorizado ? 'inline-block' : 'none';
       if (document.getElementById('view-menu').classList.contains('active') && headerTitle) {
         headerTitle.textContent = 'Control de Cartera';
@@ -1924,6 +2035,8 @@
             estatusSemanal: estatusSemanal,
             estatusDiario: 'Sin movimiento diario',
             asignadoA: '',
+            asignadoHasta: '',
+            asignadoDias: 0,
             tel: (prev && prev.tel) || cliPrev.tel || '',
             coords: (prev && prev.coords) || cliPrev.coords || '',
             historialVisitas: (prev && prev.historialVisitas) ? prev.historialVisitas : [],
@@ -2043,6 +2156,8 @@
             estatusSemanal: 'Ingreso intersemanal',
             estatusDiario: 'Sin abono (nuevo en actualización)',
             asignadoA: '',
+            asignadoHasta: '',
+            asignadoDias: 0,
             tel: cliPrev.tel || '',
             coords: cliPrev.coords || '',
             historialVisitas: [],
@@ -2089,6 +2204,7 @@
   };
 
   function obtenerUniversoCuentasLider() {
+    limpiarAsignacionesExpiradasLider();
     return Object.values(liderCarteraOculta).map(reg => {
       const cli = liderClientesOcultos[reg.cu] || {};
       const saBase = reg.semanasBaseSemana !== undefined ? Number(reg.semanasBaseSemana) : Number(reg.semanasAtraso || 0);
@@ -2103,6 +2219,8 @@
         planPago: cli.planPago || '',
         saBase: saBase,
         asignadoA: reg.asignadoA || '',
+        asignadoHasta: reg.asignadoHasta || '',
+        asignadoDias: reg.asignadoDias || 0,
         historialVisitas: Array.isArray(reg.historialVisitas) ? reg.historialVisitas : []
       };
     });
@@ -2243,8 +2361,9 @@
       const marcada = seleccionCUsLider.has(c.cu);
       const esPase = c.saBase === 6;
       const badgePase = esPase ? '<span class="tag tag-pase">⚠️ PASE (6 SA)</span>' : `<span class="tag tag-sa">${c.saBase} SA</span>`;
+      const vigTexto = c.asignadoHasta ? ` (${c.asignadoDias ? c.asignadoDias + 'd · ' : ''}hasta ${c.asignadoHasta})` : '';
       const badgeAsig = c.asignadoA
-        ? `<span class="tag tag-ok">👤 ${c.asignadoA}</span>`
+        ? `<span class="tag tag-ok">👤 ${c.asignadoA}${vigTexto}</span>`
         : `<span class="tag" style="color:#aaa;">Sin asignar</span>`;
       const badgeGps = c.coords ? '<span class="tag tag-info">📡 GPS</span>' : '';
       const histHtml = c.historialVisitas.length > 0
@@ -2337,6 +2456,7 @@
         return `<option value="${g.replace(/"/g, '&quot;')}">${g}${num ? ' (' + num + ')' : ''}</option>`;
       }).join('');
     document.getElementById('inputGicDestinoManual').value = '';
+    document.getElementById('inputDiasAsignacionGic').value = '1';
     document.getElementById('modalAsignarGic').style.display = 'block';
   }
 
@@ -2346,6 +2466,11 @@
     const gicFinal = manual || selVal;
     if (!gicFinal) return alert('Selecciona o escribe el nombre del GIC.');
 
+    const dias = parseInt(document.getElementById('inputDiasAsignacionGic').value, 10);
+    if (!dias || dias < 1) return alert('Ingresa una cantidad válida de días (mínimo 1).');
+
+    const fechaHasta = sumarDiasISO(hoyISO(), dias - 1);
+
     if (!liderGicsLista.some(x => x.toLowerCase() === gicFinal.toLowerCase())) {
       liderGicsLista.push(gicFinal);
       localStorage.setItem('app_lider_gics_lista', JSON.stringify(liderGicsLista));
@@ -2354,6 +2479,8 @@
     seleccionCUsLider.forEach(cu => {
       if (liderCarteraOculta[cu]) {
         liderCarteraOculta[cu].asignadoA = gicFinal;
+        liderCarteraOculta[cu].asignadoHasta = fechaHasta;
+        liderCarteraOculta[cu].asignadoDias = dias;
       }
     });
 
@@ -2364,13 +2491,15 @@
     cerrarModal('modalAsignarGic');
     renderAsignacionLider();
     actualizarResumenMenu();
-    alert(`✅ ${total} cuentas asignadas a ${gicFinal}.`);
+    alert(`✅ ${total} cuentas asignadas a ${gicFinal} por ${dias} día(s) (hasta ${fechaHasta}).`);
   }
 
   function quitarAsignacionSeleccionadas() {
     seleccionCUsLider.forEach(cu => {
       if (liderCarteraOculta[cu]) {
         liderCarteraOculta[cu].asignadoA = '';
+        liderCarteraOculta[cu].asignadoHasta = '';
+        liderCarteraOculta[cu].asignadoDias = 0;
       }
     });
     localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
@@ -2389,6 +2518,7 @@
       return;
     }
     document.getElementById('lblCantAsigAleatoria').textContent = seleccionCUsLider.size;
+    document.getElementById('inputDiasAsignacionAleatoria').value = '1';
     const cont = document.getElementById('listaCheckGicsAleatorios');
     cont.innerHTML = liderGicsLista.map(g => `
       <label style="display:flex; align-items:center; gap:8px; margin:6px 0; color:#fff; cursor:pointer;">
@@ -2402,6 +2532,11 @@
   function confirmarAsignacionAleatoria() {
     const elegidos = [...document.querySelectorAll('.chk-gic-aleatorio:checked')].map(el => el.value);
     if (elegidos.length === 0) return alert('Marca al menos un GIC para el sorteo.');
+
+    const dias = parseInt(document.getElementById('inputDiasAsignacionAleatoria').value, 10);
+    if (!dias || dias < 1) return alert('Ingresa una cantidad válida de días (mínimo 1).');
+
+    const fechaHasta = sumarDiasISO(hoyISO(), dias - 1);
 
     const arrCUs = Array.from(seleccionCUsLider);
     for (let i = arrCUs.length - 1; i > 0; i--) {
@@ -2422,6 +2557,8 @@
       const gicToca = gicsBarajados[index % gicsBarajados.length];
       if (liderCarteraOculta[cu]) {
         liderCarteraOculta[cu].asignadoA = gicToca;
+        liderCarteraOculta[cu].asignadoHasta = fechaHasta;
+        liderCarteraOculta[cu].asignadoDias = dias;
         conteoPorGic[gicToca]++;
       }
     });
@@ -2434,7 +2571,7 @@
     actualizarResumenMenu();
 
     const detalle = Object.entries(conteoPorGic).map(([g, n]) => `• ${g}: ${n} cuentas`).join('\n');
-    alert(`🎲 Reparto aleatorio completado:\n\n${detalle}`);
+    alert(`🎲 Reparto aleatorio completado por ${dias} día(s) (hasta ${fechaHasta}):\n\n${detalle}`);
   }
 
   function abrirResumenAsignacionesLider() {
@@ -2478,7 +2615,8 @@
     let texto = `🗺️ *RUTA ASIGNADA — ${gic}*\n📅 ${fechaLargaEspanol()}\nTotal: ${lista.length} cuentas\n\n`;
     lista.forEach((c, idx) => {
       const paseTxt = c.saBase === 6 ? ' [⚠️ PASE]' : '';
-      texto += `${idx + 1}. *${c.nombre}* (CU: ${c.cu})\n   ${c.saBase} SA${paseTxt} | Zona: ${c.zona} | Req: ${formatearMoneda(c.pagoRequerido)}\n   📍 ${c.dir}\n`;
+      const vigTxt = c.asignadoHasta ? ` | Vigencia hasta: ${c.asignadoHasta}` : '';
+      texto += `${idx + 1}. *${c.nombre}* (CU: ${c.cu})\n   ${c.saBase} SA${paseTxt} | Zona: ${c.zona} | Req: ${formatearMoneda(c.pagoRequerido)}${vigTxt}\n   📍 ${c.dir}\n`;
     });
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto).then(() => alert(`✅ Lista de ${gic} copiada.`)).catch(() => copiarFallback(texto));
@@ -3981,7 +4119,6 @@
     const cuNorm = String(cu || '').trim();
     const nomNorm = String(nombre || '').trim().toLowerCase();
 
-    // 1. Buscar en rutaFiltrada (Excel / asignadas)
     let regRuta = null;
     if (cuNorm && cuNorm !== 'S/N') {
       regRuta = rutaFiltrada.find(r => !r.cobrada && String(r.cu).trim() === cuNorm);
@@ -3991,7 +4128,6 @@
     }
     if (regRuta) return { origen: 'excel', registro: regRuta };
 
-    // 2. Buscar en esporadicos / localizacion / pase
     let regEsp = null;
     if (cuNorm && cuNorm !== 'S/N') {
       regEsp = esporadicos.find(e => !e.cobrada && String(e.cu).trim() === cuNorm);
@@ -4081,30 +4217,24 @@
       cerrarModal('modalEsporadico');
       renderRuta();
       actualizarResumenMenu();
-      alert('✅ Cuenta de Pase (6 SA) guardada individualmente en tu ruta.');
       return;
     }
 
-    const fecha = document.getElementById('esp_fecha').value;
-    const hora = document.getElementById('esp_hora').value;
-    if (!fecha) return alert('Selecciona la fecha.');
+    const tel = document.getElementById('esp_tel').value.trim();
+    const dir = document.getElementById('esp_dir').value.trim();
+    const monto = parseFloat(document.getElementById('esp_monto').value) || 0;
+    const fecha = document.getElementById('esp_fecha').value || hoyISO();
+    const hora = document.getElementById('esp_hora').value || '09:00';
 
-    const tel = esLoc ? '' : document.getElementById('esp_tel').value.trim();
-    const dir = esLoc ? '' : document.getElementById('esp_dir').value.trim();
-    const montoNum = esLoc ? 0 : parsearMontoNumerico(document.getElementById('esp_monto').value);
-
-    // Si el cliente ya existe en ruta o esporádicos, NO duplicar: fusionar historial y priorizar compromiso más reciente
     if (existente) {
       const reg = existente.registro;
       if (!Array.isArray(reg.visitas)) reg.visitas = [];
-      const resTexto = esLoc
-        ? 'Aviso de localización reprogramado'
-        : `Compromiso de pago reprogramado${montoNum > 0 ? ' ($' + montoNum + ')' : ''}`;
+      const etiquetaTipo = esLoc ? 'Aviso de localización' : 'Compromiso de pago';
 
       reg.visitas.unshift({
         fecha: hoyISO(),
         gicNombre: gicFirma,
-        resultado: resTexto,
+        resultado: `${etiquetaTipo} (${fecha} ${formatearHora12(hora)})`,
         fechaCompromiso: fecha,
         horaCompromiso: hora,
         nota
@@ -4112,61 +4242,57 @@
 
       reg.compromisoFecha = fecha;
       reg.compromisoHora = hora;
-      if (esLoc) reg.avisoLocalizacion = `${fecha} ${hora}`.trim();
+      if (esLoc) {
+        reg.avisoLocalizacion = `${fecha} ${hora}`;
+      }
       if (tel) reg.tel = tel;
       if (dir) reg.dir = dir;
       if (coords) reg.coords = coords;
-      if (montoNum > 0 && existente.origen === 'esporadico') {
-        reg.monto = montoNum;
-        reg.saldoRestante = montoNum;
+      if (nota) reg.nota = nota;
+
+      if (existente.origen === 'esporadico') {
+        reg.subtipo = tipoEsporadicoActual;
+        if (!esLoc && monto > 0) {
+          reg.monto = monto;
+          reg.saldoRestante = monto;
+        }
       }
 
       guardarEnHistorialGlobal(
-        reg.cu,
-        esLoc ? 'Aviso Localización' : 'Esporádico',
-        resTexto,
+        cu,
+        esLoc ? 'Aviso Localización' : 'Compromiso Pago',
+        `${etiquetaTipo} agendado`,
         fecha,
         hora,
         nota
       );
 
-      if (esLoc) {
-        enviarGestionUnicaANube({
-          id_cuenta: reg.cu,
-          aviso_localizacion: `${fecha} ${hora || ''}`.trim(),
-          notas: nota
-        }, reg);
-      } else {
-        enviarGestionUnicaANube({
-          id_cuenta: reg.cu,
-          etiqueta: 'Compromiso de pago',
-          fecha_compromiso: fecha,
-          monto_compromiso: String(montoNum || reg.saldoRestante || 0),
-          notas: nota
-        }, reg);
-      }
+      enviarGestionUnicaANube({
+        id_cuenta: cu,
+        estatus: esLoc ? 'Aviso localización' : 'Compromiso de pago',
+        etiqueta: etiquetaTipo,
+        fecha_compromiso: esLoc ? '' : fecha,
+        monto_compromiso: (!esLoc && monto > 0) ? String(monto) : '',
+        aviso_localizacion: esLoc ? `${fecha} ${hora}` : '',
+        notas: nota
+      }, reg);
 
       localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
       localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
       cerrarModal('modalEsporadico');
       renderRuta();
       actualizarResumenMenu();
-      alert(`✅ Cliente ya existente (${reg.nombre}): se agregó a sus visitas anteriores y se actualizó al compromiso más reciente (${fecha} ${formatearHora12(hora)}) sin duplicar.`);
+      alert(`✅ El cliente ya existía en tu ruta: se actualizó su ${etiquetaTipo.toLowerCase()} sin duplicar la tarjeta.`);
       return;
     }
 
-    // Si es nuevo, se crea de forma individual en ruta sin agregar al catálogo fijo de Clientes
     esporadicos.unshift({
       id: Date.now(),
       subtipo: tipoEsporadicoActual,
       fechaCreacion: hoyISO(),
-      nombre,
-      cu,
-      tel,
-      dir,
-      coords,
-      monto: montoNum,
-      saldoRestante: montoNum,
+      nombre, cu, tel, dir, coords,
+      monto: esLoc ? 0 : monto,
+      saldoRestante: esLoc ? 0 : monto,
       compromisoFecha: fecha,
       compromisoHora: hora,
       nota,
@@ -4176,390 +4302,109 @@
 
     guardarEnHistorialGlobal(
       cu,
-      esLoc ? 'Aviso Localización' : 'Esporádico',
-      esLoc ? 'Aviso de localización programado' : 'Compromiso esporádico generado',
+      esLoc ? 'Aviso Localización' : 'Compromiso Pago',
+      esLoc ? 'Aviso de localización agendado' : 'Compromiso de pago agendado',
       fecha,
       hora,
       nota
     );
 
-    if (esLoc) {
-      enviarGestionUnicaANube({
-        id_cuenta: cu,
-        aviso_localizacion: `${fecha} ${hora || ''}`.trim(),
-        notas: nota
-      });
-    } else {
-      enviarGestionUnicaANube({
-        id_cuenta: cu,
-        etiqueta: 'Compromiso de pago',
-        fecha_compromiso: fecha,
-        monto_compromiso: String(montoNum || 0),
-        notas: nota
-      });
-    }
+    enviarGestionUnicaANube({
+      id_cuenta: cu,
+      cliente: nombre,
+      direccion: dir,
+      telefono: tel,
+      estatus: esLoc ? 'Aviso localización' : 'Compromiso de pago',
+      etiqueta: esLoc ? 'Aviso de localización' : 'Compromiso de pago',
+      fecha_compromiso: esLoc ? '' : fecha,
+      monto_compromiso: (!esLoc && monto > 0) ? String(monto) : '',
+      aviso_localizacion: esLoc ? `${fecha} ${hora}` : '',
+      notas: nota
+    });
 
     localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
     cerrarModal('modalEsporadico');
     renderRuta();
     actualizarResumenMenu();
-
-    if (esLoc) {
-      alert('✅ Aviso de localización guardado individualmente en tu ruta.');
-    } else {
-      alert('✅ Compromiso esporádico guardado individualmente en tu ruta.');
-    }
   }
 
   // ==========================================
-  // 4. LECTURA DE EXCEL (B, K, L, P) — GESTOR
+  // 4. CARGAR EXCEL SEMANAL (GESTOR 979149)
   // ==========================================
   document.getElementById('inputExcel').addEventListener('change', function(e) {
+    if (!esEmpleadoPrivilegiado()) return;
     const file = e.target.files[0];
     if (!file) return;
-    if (typeof XLSX === 'undefined') {
-      return alert('No se pudo cargar la librería de Excel. Verifica tu conexión o que xlsx.full.min.js esté accesible.');
-    }
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      const data = new Uint8Array(evt.target.result);
-      const workbook = XLSX.read(data, { type: 'array' });
-      const hoja = workbook.Sheets[workbook.SheetNames[0]];
-      const matriz = XLSX.utils.sheet_to_json(hoja, { header: 1 });
 
+    leerMatrizExcel(file, function(matriz) {
       const mapaClientes = new Map(clientes.map(c => [String(c.cu).trim(), c]));
-      const mapaPrevio = new Map(rutaFiltrada.map(r => [String(r.cu).trim(), r]));
-      const encontrados = [];
+      const mapaRutaAnterior = new Map(rutaFiltrada.map(r => [String(r.cu).trim(), r]));
+      const filtrados = [];
 
-      // Mantener las cuentas asignadas desde la nube por el líder
-      rutaFiltrada.forEach(r => {
-        if (r.asignadaPorLider) encontrados.push(r);
-      });
-      const setEncontrados = new Set(encontrados.map(r => String(r.cu).trim()));
-
-      matriz.forEach((fila) => {
+      matriz.forEach(fila => {
         if (!fila || fila.length === 0) return;
-        const cuExcel = fila[1] !== undefined && fila[1] !== null ? String(fila[1]).trim() : '';
-        if (!cuExcel || !mapaClientes.has(cuExcel) || setEncontrados.has(cuExcel)) return;
 
-        const cli = mapaClientes.get(cuExcel);
-        const saRaw = fila[10] !== undefined && fila[10] !== null ? String(fila[10]).trim() : '0';
-        const diaPago = fila[11] !== undefined && fila[11] !== null ? String(fila[11]).trim() : 'N/D';
-        const pagoReqNum = parsearMontoNumerico(fila[15]);
-        const saNum = parseInt(saRaw.replace(/\D/g, '')) || 0;
+        const cu = fila[1] !== undefined && fila[1] !== null ? String(fila[1]).trim() : '';
+        if (!cu || cu.toLowerCase() === 'cliente unico' || cu.toLowerCase() === 'cliente único' || cu.toLowerCase() === 'cu') {
+          return;
+        }
 
-        if (saNum > 0) {
-          const previo = mapaPrevio.get(cuExcel);
-          encontrados.push({
-            ...cli,
-            sa: saRaw,
+        const saRaw = fila[10] !== undefined && fila[10] !== null ? String(fila[10]).trim() : '';
+        const saNum = parseInt(saRaw.replace(/\D/g, ''), 10);
+
+        if (saNum >= 3 && saNum <= 9) {
+          const diaPago = fila[11] !== undefined && fila[11] !== null ? String(fila[11]).trim() : 'N/D';
+          const pagoReq = parsearMontoNumerico(fila[15]);
+          const cli = mapaClientes.get(cu) || {};
+          const previo = mapaRutaAnterior.get(cu);
+
+          const nombreExcel = fila[2] ? String(fila[2]).trim() : '';
+          const dirExcel = fila[3] ? String(fila[3]).trim() : '';
+
+          filtrados.push({
+            cu,
+            nombre: cli.nombre || nombreExcel || 'Cliente no registrado',
+            tel: cli.tel || '',
+            dir: cli.dir || dirExcel || 'Sin dirección',
+            ref: cli.ref || '',
+            coords: cli.coords || (previo ? previo.coords : '') || '',
+            sa: String(saNum),
             saNum: saNum,
             diaPago: diaPago,
-            pagoRequerido: pagoReqNum,
-            saldoRestante: pagoReqNum,
+            pagoRequerido: pagoReq,
+            saldoRestante: pagoReq,
             visitas: previo ? previo.visitas : [],
             compromisoFecha: previo ? previo.compromisoFecha : null,
             compromisoHora: previo ? previo.compromisoHora : null,
-            asignadaPorLider: false,
             cobrada: false
           });
-          setEncontrados.add(cuExcel);
         }
       });
 
-      encontrados.sort((a, b) => (b.saNum || 0) - (a.saNum || 0));
-      rutaFiltrada = encontrados;
-      ultimaCargaExcel = hoyISO();
+      filtrados.sort((a, b) => b.saNum - a.saNum);
+      rutaFiltrada = filtrados;
+      ultimaCargaExcel = `${file.name} (${filtrados.length} ctas)`;
+
       localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
       localStorage.setItem('app_ultima_carga', ultimaCargaExcel);
 
-      const excelLocalCount = encontrados.filter(x => !x.asignadaPorLider).length;
-      document.getElementById('statusExcel').textContent =
-        `✅ Carga exitosa: ${excelLocalCount} de tus clientes aparecieron con atraso en el Excel.`;
+      document.getElementById('statusExcel').innerHTML =
+        `✅ Archivo procesado.<br>Se cargaron <b>${filtrados.length}</b> cuentas de 3 a 9 semanas de atraso.`;
       actualizarResumenMenu();
-    };
-    reader.readAsArrayBuffer(file);
+    });
   });
 
   // ==========================================
-  // 5. RUTA UNIFICADA ORDENADA POR GPS + PRIORIDAD
-  // ==========================================
-  function calcularDistanciaDeItemRuta(item) {
-    if (!miUbicacionActual) return Infinity;
-    const coordsObj = obtenerCoordenadasDeObjeto(item.raw);
-    if (!coordsObj) return Infinity;
-    return calcularDistanciaKm(miUbicacionActual, coordsObj);
-  }
-
-  function renderRuta() {
-    limpiarPasesSemanaAnterior();
-    const hoy = hoyISO();
-    document.getElementById('infoFechaRuta').textContent = `Hoy: ${hoy} — Prioridad de compromiso y cercanía GPS`;
-
-    const items = [];
-    const cusEnPlanActivo = obtenerSetCUsConPlanActivo();
-
-    planes.filter(p => !p.liquidado).forEach(p => {
-      const prox = obtenerProximoPagoPendiente(p);
-      const fechaVenc = prox ? prox.fecha : p.vencimiento;
-      const fechaObjetivo = p.compromisoFecha || fechaVenc;
-
-      if (!estaDentroDeVentana3Dias(fechaObjetivo)) return;
-
-      const labelPago = prox ? `Pago ${prox.numero}/${p.plazos}` : 'Plan';
-      const horaRef = p.compromisoHora || '23:59';
-      let urgencia = 2;
-      if (fechaObjetivo < hoy) urgencia = 0;
-      else if (fechaObjetivo === hoy) urgencia = 1;
-
-      items.push({
-        origen: 'plan', id: p.id, cu: p.cu, nombre: p.nombre,
-        tel: p.tel, dir: p.dir, ref: p.ref,
-        urgencia, fechaObjetivo, horaRef,
-        saNum: 0,
-        gestionadaHoy: (p.visitas || []).some(v => v.fecha === hoy),
-        raw: p, labelPago
-      });
-    });
-
-    esporadicos.filter(e => !e.cobrada).forEach(e => {
-      if (e.cu && e.cu !== 'S/N' && cusEnPlanActivo.has(String(e.cu).trim())) return;
-
-      const esPase = e.subtipo === 'pase';
-
-      if (esPase) {
-        items.push({
-          origen: 'esporadico', id: e.id, cu: e.cu, nombre: e.nombre,
-          tel: e.tel, dir: e.dir, ref: e.nota,
-          urgencia: 2, fechaObjetivo: '9999-12-31', horaRef: '23:59',
-          saNum: 6,
-          gestionadaHoy: (e.visitas || []).some(v => v.fecha === hoy),
-          raw: e
-        });
-        return;
-      }
-
-      if (!estaDentroDeVentana3Dias(e.compromisoFecha)) return;
-
-      const horaRef = e.compromisoHora || '23:59';
-      let urgencia = 2;
-      if (e.compromisoFecha < hoy) urgencia = 0;
-      else if (e.compromisoFecha === hoy) urgencia = 1;
-
-      items.push({
-        origen: 'esporadico', id: e.id, cu: e.cu, nombre: e.nombre,
-        tel: e.tel, dir: e.dir, ref: e.nota,
-        urgencia, fechaObjetivo: e.compromisoFecha, horaRef,
-        saNum: 0,
-        gestionadaHoy: (e.visitas || []).some(v => v.fecha === hoy),
-        raw: e
-      });
-    });
-
-    rutaFiltrada.filter(r => !r.cobrada).forEach(r => {
-      if (cusEnPlanActivo.has(String(r.cu).trim())) return;
-
-      if (r.compromisoFecha && !estaDentroDeVentana3Dias(r.compromisoFecha)) return;
-
-      let urgencia = 2;
-      const fechaObj = r.compromisoFecha || '9999-12-31';
-      const horaRef = r.compromisoHora || '23:59';
-      if (r.compromisoFecha) {
-        if (r.compromisoFecha < hoy) urgencia = 0;
-        else if (r.compromisoFecha === hoy) urgencia = 1;
-      }
-
-      items.push({
-        origen: 'excel', id: r.cu, cu: r.cu, nombre: r.nombre,
-        tel: r.tel, dir: r.dir, ref: r.ref,
-        urgencia, fechaObjetivo: fechaObj, horaRef,
-        saNum: r.saNum || 0,
-        gestionadaHoy: (r.visitas || []).some(v => v.fecha === hoy),
-        raw: r
-      });
-    });
-
-    items.forEach(it => {
-      it.distanciaKm = calcularDistanciaDeItemRuta(it);
-    });
-
-    items.sort((a, b) => {
-      if (a.gestionadaHoy !== b.gestionadaHoy) return a.gestionadaHoy ? 1 : -1;
-      if (a.urgencia !== b.urgencia) return a.urgencia - b.urgencia;
-      if (a.urgencia <= 1) {
-        if (a.fechaObjetivo !== b.fechaObjetivo) return a.fechaObjetivo.localeCompare(b.fechaObjetivo);
-        if (a.horaRef !== b.horaRef) return a.horaRef.localeCompare(b.horaRef);
-      }
-      if (isFinite(a.distanciaKm) || isFinite(b.distanciaKm)) {
-        if (a.distanciaKm !== b.distanciaKm) return a.distanciaKm - b.distanciaKm;
-      }
-      if (a.fechaObjetivo !== b.fechaObjetivo) return a.fechaObjetivo.localeCompare(b.fechaObjetivo);
-      return b.saNum - a.saNum;
-    });
-
-    const cont = document.getElementById('contenedorRuta');
-    if (items.length === 0) {
-      cont.innerHTML = '<p style="color:#888; text-align:center; margin-top:24px;">No tienes cuentas pendientes en ruta dentro de la ventana de 3 días.</p>';
-      return;
-    }
-
-    cont.innerHTML = items.map(it => {
-      const distBadge = isFinite(it.distanciaKm)
-        ? `<span class="tag tag-dist">📍 a ${formatearDistancia(it.distanciaKm)}</span>`
-        : '';
-      const coordsCli = obtenerCoordenadasDeObjeto(it.raw);
-      const btnMapa = coordsCli
-        ? `<a href="https://www.google.com/maps/search/?api=1&query=${coordsCli.lat},${coordsCli.lng}" target="_blank" style="background:#198754; color:#fff; text-decoration:none; padding:6px 10px; border-radius:6px; font-size:0.8rem; font-weight:bold;">🗺️ Ir</a>`
-        : '';
-
-      let claseCard = '';
-      if (it.gestionadaHoy) claseCard = 'gestionada-hoy';
-      else if (it.urgencia === 0) claseCard = 'plan-atraso';
-      else if (it.urgencia === 1) claseCard = 'plan-hoy';
-      else if (it.origen === 'esporadico' && it.raw.subtipo === 'pase') claseCard = 'pase-card';
-      else if (it.origen === 'esporadico' && it.raw.subtipo === 'localizacion') claseCard = 'localizacion';
-      else if (it.origen === 'esporadico') claseCard = 'esporadico';
-
-      const ultimaVisita = (it.raw.visitas && it.raw.visitas.length > 0) ? it.raw.visitas[0] : null;
-      const gicVisitaTxt = ultimaVisita && ultimaVisita.gicNombre ? ` (${ultimaVisita.gicNombre})` : '';
-      const infoUltima = ultimaVisita
-        ? `<div style="font-size:0.78rem; color:#adb5bd; margin-top:4px;">Última visita (${ultimaVisita.fecha}${gicVisitaTxt}): <b>${ultimaVisita.resultado}</b></div>`
-        : '';
-
-      if (it.origen === 'plan') {
-        const p = it.raw;
-        const horaStr = p.compromisoHora ? ' ' + formatearHora12(p.compromisoHora) : '';
-        const badge = p.compromisoFecha
-          ? `<span class="tag tag-warn">Compromiso: ${p.compromisoFecha}${horaStr}</span>`
-          : `<span class="tag tag-warn">${it.labelPago}: ${it.fechaObjetivo}</span>`;
-
-        return `
-          <div class="card ${claseCard}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-              <strong>${p.nombre}</strong>
-              <div>${distBadge} ${badge}</div>
-            </div>
-            <div style="font-size:0.85rem; margin-top:4px;">
-              CU: <b>${p.cu}</b> | Saldo plan: <b style="color:#75b798;">$${p.saldoRestante}</b>
-            </div>
-            <div style="font-size:0.84rem; color:#ccc; margin-top:2px;">📍 ${p.dir || 'Sin dirección'}</div>
-            ${p.comentarios ? `<div style="font-size:0.8rem; color:#9ec5fe; margin-top:2px;">📝 ${p.comentarios}</div>` : ''}
-            ${infoUltima}
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:6px;">
-              <div style="display:flex; gap:8px; align-items:center;">
-                ${p.tel ? `<a href="tel:${p.tel}" style="color:#75b798; text-decoration:none; font-size:0.85rem;">📞 Llamar</a>` : ''}
-                ${btnMapa}
-              </div>
-              <button type="button" class="btn-mini" onclick="abrirGestionRuta('plan', ${p.id})">Gestionar →</button>
-            </div>
-          </div>
-        `;
-      }
-
-      if (it.origen === 'esporadico') {
-        const e = it.raw;
-        const esPase = e.subtipo === 'pase';
-        const esLoc = e.subtipo === 'localizacion';
-
-        if (esPase) {
-          return `
-            <div class="card ${claseCard}">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <strong>${e.nombre}</strong>
-                <div>
-                  ${distBadge}
-                  <span class="tag tag-pase">⚠️ PASE (6 SA)</span>
-                </div>
-              </div>
-              <div style="font-size:0.85rem; margin-top:4px;">
-                CU: <b>${e.cu}</b> | Saldo atrasado: <b style="color:#d8bfff;">${formatearMoneda(e.saldoRestante || e.monto || 0)}</b>
-              </div>
-              ${e.dir ? `<div style="font-size:0.84rem; color:#ccc; margin-top:2px;">📍 ${e.dir}</div>` : ''}
-              ${e.nota ? `<div style="font-size:0.8rem; color:#9ec5fe; margin-top:2px;">📝 ${e.nota}</div>` : ''}
-              ${infoUltima}
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:6px;">
-                <div>${btnMapa}</div>
-                <button type="button" class="btn-mini" style="background:#6f42c1;" onclick="abrirGestionRuta('esporadico', ${e.id})">Gestionar →</button>
-              </div>
-            </div>
-          `;
-        }
-
-        const horaStr = e.compromisoHora ? ' ' + formatearHora12(e.compromisoHora) : '';
-        const tipoTag = esLoc
-          ? `<span class="tag tag-info">📍 Localización: ${e.compromisoFecha}${horaStr}</span>`
-          : `<span class="tag tag-orange">Compromiso: ${e.compromisoFecha}${horaStr}</span>`;
-
-        return `
-          <div class="card ${claseCard}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-              <strong>${e.nombre}</strong>
-              <div>${distBadge} ${tipoTag}</div>
-            </div>
-            <div style="font-size:0.85rem; margin-top:4px;">
-              CU: <b>${e.cu}</b> ${!esLoc && e.monto > 0 ? `| Monto: <b style="color:#ffc107;">$${e.saldoRestante || e.monto}</b>` : ''}
-            </div>
-            ${e.dir ? `<div style="font-size:0.84rem; color:#ccc; margin-top:2px;">📍 ${e.dir}</div>` : ''}
-            ${e.nota ? `<div style="font-size:0.8rem; color:#9ec5fe; margin-top:2px;">📝 ${e.nota}</div>` : ''}
-            ${infoUltima}
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:6px;">
-              <div style="display:flex; gap:8px; align-items:center;">
-                ${e.tel ? `<a href="tel:${e.tel}" style="color:#75b798; text-decoration:none; font-size:0.85rem;">📞 Llamar</a>` : ''}
-                ${btnMapa}
-              </div>
-              <button type="button" class="btn-mini" onclick="abrirGestionRuta('esporadico', ${e.id})">Gestionar →</button>
-            </div>
-          </div>
-        `;
-      }
-
-      const r = it.raw;
-      const horaStr = r.compromisoHora ? ' ' + formatearHora12(r.compromisoHora) : '';
-      let badgeComp = '';
-      if (r.avisoLocalizacion && r.compromisoFecha) {
-        badgeComp = `<span class="tag tag-info">📍 Localización: ${r.compromisoFecha}${horaStr}</span>`;
-      } else if (r.compromisoFecha) {
-        badgeComp = `<span class="tag tag-warn">Compromiso: ${r.compromisoFecha}${horaStr}</span>`;
-      }
-      const badgeLider = r.asignadaPorLider ? `<span class="tag tag-pase">Asignada Líder</span>` : '';
-
-      return `
-        <div class="card ${claseCard}">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong>${r.nombre}</strong>
-            <div>${distBadge} ${badgeLider} ${badgeComp} <span class="tag tag-sa">${r.sa} SA</span></div>
-          </div>
-          <div style="font-size:0.84rem; color:#9ec5fe; margin-top:4px;">
-            CU: <b>${r.cu}</b> | Día pago: <b>${r.diaPago}</b>
-          </div>
-          <div style="font-size:0.92rem; margin-top:4px;">
-            Pago requerido (Col P): <b style="color:#75b798;">${formatearMoneda(r.saldoRestante)}</b>
-          </div>
-          <div style="font-size:0.84rem; color:#ccc; margin-top:4px;">📍 ${r.dir || 'Sin dirección'}</div>
-          ${r.ref ? `<div style="font-size:0.8rem; color:#aaa;">Ref: ${r.ref}</div>` : ''}
-          ${infoUltima}
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:6px;">
-            <div style="display:flex; gap:8px; align-items:center;">
-              ${r.tel ? `<a href="tel:${r.tel}" style="color:#75b798; text-decoration:none; font-size:0.85rem;">📞 Llamar</a>` : ''}
-              ${btnMapa}
-            </div>
-            <button type="button" class="btn-mini" onclick="abrirGestionRuta('excel', '${r.cu}')">Gestionar →</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  // ==========================================
-  // 6. GESTIÓN PASO A PASO EN RUTA
+  // 5. HISTORIAL GLOBAL POR CU
   // ==========================================
   function guardarEnHistorialGlobal(cu, origen, resultado, fechaCompromiso, horaCompromiso, nota) {
-    if (!cu || cu === 'S/N') return;
+    const cuNorm = String(cu || '').trim();
+    if (!cuNorm || cuNorm === 'S/N') return;
     historialVisitasGlobal.unshift({
-      cu: String(cu).trim(),
+      cu: cuNorm,
       fecha: hoyISO(),
-      gicNombre: obtenerFirmaGicActual(),
       origen,
+      gicNombre: obtenerFirmaGicActual(),
       resultado,
       fechaCompromiso: fechaCompromiso || null,
       horaCompromiso: horaCompromiso || null,
@@ -4568,154 +4413,471 @@
     localStorage.setItem('app_historial_visitas', JSON.stringify(historialVisitasGlobal));
   }
 
-  function obtenerSaldoPendienteGestionActual() {
-    if (gestionActual.tipo === 'excel') {
-      const r = rutaFiltrada.find(x => x.cu === gestionActual.idOrCu);
-      return r ? parseFloat(r.saldoRestante || 0) : 0;
+  // ==========================================
+  // 6. RUTA DEL DÍA (PRIORIDAD ACTUALIZADA + VENTANA 2 DÍAS + DISTANCIA GPS)
+  // ==========================================
+  function renderRuta() {
+    limpiarPasesSemanaAnterior();
+    const hoy = hoyISO();
+    const manana = sumarDiasISO(hoy, 1);
+    const pasadoManana = sumarDiasISO(hoy, 2);
+    document.getElementById('infoFechaRuta').textContent = 'Fecha actual: ' + hoy;
+    const cont = document.getElementById('contenedorRuta');
+    const items = [];
+    const cusConPlanActivo = obtenerSetCUsConPlanActivo();
+
+    // 1. Planes de pago activos -> Nivel 0 (Paga hoy) o Nivel 1 (Plan atrasado)
+    planes.filter(p => !p.liquidado).forEach(p => {
+      const prox = obtenerProximoPagoPendiente(p);
+      const fechaObj = p.compromisoFecha || (prox ? prox.fecha : p.vencimiento);
+      if (fechaObj <= hoy) {
+        const esAtrasado = fechaObj < hoy;
+        const labelPago = prox ? `Pago ${prox.numero}/${p.plazos}` : 'Plan';
+        const tieneComp = Boolean(p.compromisoFecha);
+        const horaStr = tieneComp && p.compromisoHora ? ` a las ${formatearHora12(p.compromisoHora)}` : '';
+        const coordsObj = obtenerCoordenadasDeObjeto(p);
+
+        items.push({
+          nivel: esAtrasado ? 1 : 0,
+          subOrdenNivel: esAtrasado ? 0 : 0,
+          horaOrden: tieneComp && p.compromisoHora ? p.compromisoHora : '23:59',
+          distKm: calcularDistanciaKm(miUbicacionActual, coordsObj),
+          tieneGps: Boolean(coordsObj),
+          coordsObj,
+          tipo: 'plan',
+          idOrCu: p.id,
+          cu: p.cu,
+          nombre: p.nombre,
+          tel: p.tel,
+          dir: p.dir,
+          ref: p.ref,
+          detalle: `${labelPago}: $${prox ? prox.monto : p.saldoRestante} | Resta: $${p.saldoRestante}`,
+          badge: tieneComp
+            ? `<span class="tag tag-warn">COMPROMISO PLAN (${fechaObj}${horaStr})</span>`
+            : (esAtrasado ? `<span class="tag tag-danger">PLAN ATRASADO (${fechaObj})</span>` : `<span class="tag tag-warn">PLAN HOY (${labelPago})</span>`),
+          claseCard: esAtrasado ? 'plan-atraso' : 'plan-hoy',
+          gestionadaHoy: (p.visitas || []).some(v => v.fecha === hoy)
+        });
+      }
+    });
+
+    // 2. Registros en Ruta: Compromisos, Avisos de Localización y Cuentas de Pase
+    esporadicos.filter(e => !e.cobrada).forEach(e => {
+      const esPase = e.subtipo === 'pase';
+      const esLoc = e.subtipo === 'localizacion';
+      const coordsObj = obtenerCoordenadasDeObjeto(e);
+
+      if (esPase) {
+        const montoMostrar = e.saldoRestante || e.monto || 0;
+        items.push({
+          nivel: 1,
+          subOrdenNivel: 1,
+          horaOrden: '23:59',
+          distKm: calcularDistanciaKm(miUbicacionActual, coordsObj),
+          tieneGps: Boolean(coordsObj),
+          coordsObj,
+          tipo: 'esporadico',
+          subtipo: 'pase',
+          idOrCu: e.id,
+          cu: e.cu,
+          nombre: e.nombre,
+          tel: e.tel || '',
+          dir: e.dir || 'Sin dirección',
+          ref: e.nota || '',
+          detalle: `Saldo atrasado: <b>${formatearMoneda(montoMostrar)}</b>`,
+          badge: `<span class="tag tag-pase">⚠️ PASE (6 SA)</span>`,
+          claseCard: 'pase-card',
+          gestionadaHoy: (e.visitas || []).some(v => v.fecha === hoy)
+        });
+        return;
+      }
+
+      if (!estaDentroDeVentana2Dias(e.compromisoFecha)) return;
+
+      const horaTexto = e.compromisoHora ? ` a las ${formatearHora12(e.compromisoHora)}` : '';
+
+      let textoFechaBadge = '';
+      if (e.compromisoFecha < hoy) {
+        textoFechaBadge = `VENCIDO (${e.compromisoFecha}${horaTexto})`;
+      } else if (e.compromisoFecha === hoy) {
+        textoFechaBadge = `HOY (${e.compromisoFecha}${horaTexto})`;
+      } else if (e.compromisoFecha === manana) {
+        textoFechaBadge = `FALTA 1 DÍA — MAÑANA (${e.compromisoFecha}${horaTexto})`;
+      } else if (e.compromisoFecha === pasadoManana) {
+        textoFechaBadge = `FALTAN 2 DÍAS (${e.compromisoFecha}${horaTexto})`;
+      } else {
+        textoFechaBadge = `PRÓXIMO (${e.compromisoFecha}${horaTexto})`;
+      }
+
+      items.push({
+        nivel: 2,
+        subOrdenNivel: e.compromisoFecha <= hoy ? 0 : 1,
+        horaOrden: e.compromisoHora || '23:59',
+        distKm: calcularDistanciaKm(miUbicacionActual, coordsObj),
+        tieneGps: Boolean(coordsObj),
+        coordsObj,
+        tipo: 'esporadico',
+        subtipo: e.subtipo || 'compromiso',
+        idOrCu: e.id,
+        cu: e.cu,
+        nombre: e.nombre,
+        tel: e.tel,
+        dir: e.dir || 'Sin dirección',
+        ref: e.nota || '',
+        detalle: esLoc
+          ? `Motivo: <b>Aviso de localización</b>`
+          : `Monto comprometido: <b>$${e.saldoRestante || e.monto}</b>`,
+        badge: esLoc
+          ? `<span class="tag tag-info">📍 LOCALIZACIÓN ${textoFechaBadge}</span>`
+          : `<span class="tag tag-orange">🤝 COMPROMISO ${textoFechaBadge}</span>`,
+        claseCard: esLoc ? 'localizacion' : 'esporadico',
+        gestionadaHoy: (e.visitas || []).some(v => v.fecha === hoy)
+      });
+    });
+
+    // 3. Cuentas Asignadas / Excel Semanal
+    // - Si tiene compromiso o localización: Nivel 2 (Compromisos de pago - avisos de localización, hasta 2 días antes)
+    // - Si es Pase (6 SA) sin compromiso ni localización: Nivel 1 (junto con Planes de pago atrasados)
+    // - Cuentas en atraso sin compromiso: Nivel 3
+    rutaFiltrada.filter(r => !r.cobrada).forEach(r => {
+      const cuNorm = String(r.cu || '').trim();
+      if (cuNorm && cusConPlanActivo.has(cuNorm)) return;
+
+      const tieneComp = Boolean(r.compromisoFecha);
+      const esAvisoLoc = Boolean(r.avisoLocalizacion);
+
+      if ((tieneComp || esAvisoLoc) && !estaDentroDeVentana2Dias(r.compromisoFecha)) {
+        return;
+      }
+
+      const coordsObj = obtenerCoordenadasDeObjeto(r);
+      const horaTexto = r.compromisoHora ? ` a las ${formatearHora12(r.compromisoHora)}` : '';
+
+      let nivelPrioridad = 3;
+      let subOrden = r.saNum ? (10 - r.saNum) : 10;
+      let badgeExtra = '';
+      let claseExtra = '';
+
+      if (tieneComp || esAvisoLoc) {
+        nivelPrioridad = 2;
+        subOrden = (r.compromisoFecha && r.compromisoFecha <= hoy) ? 0 : 1;
+
+        let textoFechaBadge = '';
+        if (r.compromisoFecha < hoy) {
+          textoFechaBadge = `VENCIDO (${r.compromisoFecha}${horaTexto})`;
+        } else if (r.compromisoFecha === hoy) {
+          textoFechaBadge = `HOY (${r.compromisoFecha}${horaTexto})`;
+        } else if (r.compromisoFecha === manana) {
+          textoFechaBadge = `FALTA 1 DÍA — MAÑANA (${r.compromisoFecha}${horaTexto})`;
+        } else if (r.compromisoFecha === pasadoManana) {
+          textoFechaBadge = `FALTAN 2 DÍAS (${r.compromisoFecha}${horaTexto})`;
+        } else {
+          textoFechaBadge = `PRÓXIMO (${r.compromisoFecha}${horaTexto})`;
+        }
+
+        if (esAvisoLoc) {
+          badgeExtra = `<span class="tag tag-info">📍 LOCALIZACIÓN ${textoFechaBadge}</span> `;
+          claseExtra = 'localizacion';
+        } else {
+          badgeExtra = `<span class="tag tag-orange">🤝 COMPROMISO ${textoFechaBadge}</span> `;
+          claseExtra = 'esporadico';
+        }
+      } else if (r.saNum === 6) {
+        nivelPrioridad = 1;
+        subOrden = 1;
+        badgeExtra = `<span class="tag tag-pase">⚠️ PASE</span> `;
+        claseExtra = 'pase-card';
+      }
+
+      const badgeAsignada = r.asignadaPorLider
+        ? `<span class="tag tag-ok">👤 Asignada${r.asignadoHasta ? ' · hasta ' + r.asignadoHasta : ''}</span> `
+        : '';
+
+      items.push({
+        nivel: nivelPrioridad,
+        subOrdenNivel: subOrden,
+        horaOrden: r.compromisoHora || '23:59',
+        distKm: calcularDistanciaKm(miUbicacionActual, coordsObj),
+        tieneGps: Boolean(coordsObj),
+        coordsObj,
+        tipo: 'excel',
+        idOrCu: r.cu,
+        cu: r.cu,
+        nombre: r.nombre,
+        tel: r.tel,
+        dir: r.dir,
+        ref: r.ref,
+        detalle: `Día pago: <b>${r.diaPago}</b> | Req: <b style="color:#75b798;">$${r.saldoRestante}</b>`,
+        badge: `${badgeAsignada}${badgeExtra}<span class="tag tag-sa">${r.sa} SA</span>`,
+        claseCard: claseExtra,
+        gestionadaHoy: (r.visitas || []).some(v => v.fecha === hoy)
+      });
+    });
+
+    // Ordenar:
+    // 1) No gestionadas hoy primero
+    // 2) Nivel de prioridad:
+    //    0: Planes de pago con pago de hoy
+    //    1: Planes de pago atrasados - cuentas de pase
+    //    2: Compromisos de pago - avisos de localización (hasta 2 días antes)
+    //    3: Cuentas en atraso (sin compromiso)
+    // 3) Sub-orden dentro del nivel (atrasados/hoy antes que futuros; mayor SA antes)
+    // 4) Cercanía GPS (si el GPS está activo y el cliente tiene coordenadas)
+    // 5) Hora agendada
+    items.sort((a, b) => {
+      if (a.gestionadaHoy !== b.gestionadaHoy) return a.gestionadaHoy ? 1 : -1;
+      if (a.nivel !== b.nivel) return a.nivel - b.nivel;
+      if (a.subOrdenNivel !== b.subOrdenNivel) return a.subOrdenNivel - b.subOrdenNivel;
+      if (miUbicacionActual && (isFinite(a.distKm) || isFinite(b.distKm))) {
+        if (a.distKm !== b.distKm) return a.distKm - b.distKm;
+      }
+      if (a.horaOrden !== b.horaOrden) return a.horaOrden.localeCompare(b.horaOrden);
+      return 0;
+    });
+
+    if (items.length === 0) {
+      cont.innerHTML = '<div class="card"><p style="color:#aaa; margin:0; text-align:center;">🎉 No tienes cuentas pendientes en ruta.<br><small>Oprime <b>☁️ Sincronizar</b> para descargar las cuentas asignadas por tu líder.</small></p></div>';
+      return;
     }
-    if (gestionActual.tipo === 'plan') {
-      const p = planes.find(x => x.id === gestionActual.idOrCu);
-      return p ? parseFloat(p.saldoRestante || 0) : 0;
-    }
-    if (gestionActual.tipo === 'esporadico') {
-      const e = esporadicos.find(x => x.id === gestionActual.idOrCu);
-      return e ? parseFloat(e.saldoRestante || e.monto || 0) : 0;
-    }
-    return 0;
+
+    cont.innerHTML = items.map((item, index) => {
+      const distTexto = isFinite(item.distKm) ? formatearDistancia(item.distKm) : '';
+      const badgeDistancia = distTexto
+        ? `<span class="tag tag-dist">📏 ${distTexto}</span>`
+        : (item.tieneGps ? `<span class="tag">📡 GPS listo</span>` : '');
+
+      const linkMapaBtn = item.coordsObj
+        ? `<a href="https://www.google.com/maps/search/?api=1&query=${item.coordsObj.lat},${item.coordsObj.lng}" target="_blank" onclick="event.stopPropagation()" style="background:#198754; color:#fff; text-decoration:none; padding:6px 10px; border-radius:6px; font-size:0.78rem; font-weight:bold;">🗺️ Ir</a>`
+        : '';
+
+      return `
+        <div class="card ${item.claseCard} ${item.gestionadaHoy ? 'gestionada-hoy' : ''}" onclick="abrirModalGestionRuta('${item.tipo}', '${item.idOrCu}')" style="cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;">
+            <strong>${index + 1}. ${item.nombre}</strong>
+            <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+              ${badgeDistancia}
+              ${item.badge}
+            </div>
+          </div>
+          <div style="font-size:0.84rem; color:#ccc; margin-top:4px;">
+            CU: <b>${item.cu}</b> | ${item.detalle}
+          </div>
+          <div style="font-size:0.82rem; color:#bbb; margin-top:3px;">
+            📍 ${item.dir} ${item.tel ? `| 📞 ${item.tel}` : ''}
+          </div>
+          ${item.ref ? `<div style="font-size:0.79rem; color:#9ec5fe; margin-top:2px;">Ref: ${item.ref}</div>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <span style="font-size:0.78rem; font-weight:bold; color:${item.gestionadaHoy ? '#75b798' : '#6ea8fe'};">
+              ${item.gestionadaHoy ? '✅ Gestionada hoy (tocar para actualizar)' : 'Tocar para gestionar visita →'}
+            </span>
+            ${linkMapaBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
-  function aplicarDatosOpcionalesAsignada(reg) {
-    if (!reg || !reg.asignadaPorLider) return false;
-    const telInput = document.getElementById('gest_asig_tel').value.trim();
-    const coordsInput = document.getElementById('gest_asig_coords').value.trim();
-    if (coordsInput && !parsearCoordenadas(coordsInput)) {
-      alert('Formato de coordenadas inválido. Usa: latitud, longitud (Ej. 19.7485, -88.7062)');
-      return false;
-    }
-    if (telInput) reg.tel = telInput;
-    if (coordsInput) reg.coords = coordsInput;
-    return true;
-  }
-
-  function abrirGestionRuta(tipo, idOrCu) {
+  // ==========================================
+  // 7. GESTIÓN EN RUTA (CON AVISO LOC. EN NO LOCALIZADO Y COMPROMISO PARCIAL EN ABONO)
+  // ==========================================
+  function abrirModalGestionRuta(tipo, idOrCu) {
     gestionActual = { tipo, idOrCu, etiqueta: '' };
+
+    document.getElementById('paso2Abono').style.display = 'none';
+    document.getElementById('bloqueNoLocalizado').style.display = 'none';
+    document.getElementById('bloqueSiAbonoExcel').style.display = 'none';
+    document.getElementById('bloqueNoAbono').style.display = 'none';
+    document.getElementById('boxFechaCompromisoRuta').style.display = 'none';
+
+    document.getElementById('chkAgendarLocNoEncontrado').checked = false;
+    document.getElementById('boxFechaLocNoEncontrado').style.display = 'none';
+    document.getElementById('fechaLocNoEncontrado').value = hoyISO();
+    document.getElementById('horaLocNoEncontrado').value = '09:00';
+
+    document.getElementById('boxCompromisoAbonoParcial').style.display = 'none';
+    document.getElementById('chkAgendarCompParcial').checked = false;
+    document.getElementById('camposCompParcial').style.display = 'none';
+    document.getElementById('fechaCompParcial').value = hoyISO();
+    document.getElementById('horaCompParcial').value = '09:00';
+
     document.getElementById('btnLocSi').className = 'btn-yn';
     document.getElementById('btnLocNo').className = 'btn-yn';
     document.getElementById('btnAboSi').className = 'btn-yn';
     document.getElementById('btnAboNo').className = 'btn-yn';
-    document.getElementById('bloqueNoLocalizado').style.display = 'none';
-    document.getElementById('paso2Abono').style.display = 'none';
-    document.getElementById('bloqueSiAbonoExcel').style.display = 'none';
-    document.getElementById('bloqueNoAbono').style.display = 'none';
-    document.getElementById('boxFechaCompromisoRuta').style.display = 'none';
-    document.getElementById('chkAgendarLocNoEncontrado').checked = false;
-    document.getElementById('boxFechaLocNoEncontrado').style.display = 'none';
-    document.getElementById('boxCompromisoAbonoParcial').style.display = 'none';
-    document.getElementById('chkAgendarCompParcial').checked = false;
-    document.getElementById('camposCompParcial').style.display = 'none';
-
+    document.querySelectorAll('.chip-opt').forEach(c => c.classList.remove('active'));
     document.getElementById('notaNoLocalizado').value = '';
     document.getElementById('montoCobradoExcel').value = '';
     document.getElementById('notaCobradoExcel').value = '';
     document.getElementById('notaNoAbonoRuta').value = '';
     document.getElementById('fechaCompromisoRuta').value = hoyISO();
     document.getElementById('horaCompromisoRuta').value = '09:00';
-    document.getElementById('fechaLocNoEncontrado').value = hoyISO();
-    document.getElementById('horaLocNoEncontrado').value = '09:00';
-    document.getElementById('fechaCompParcial').value = hoyISO();
-    document.getElementById('horaCompParcial').value = '09:00';
-    document.querySelectorAll('.chip-opt').forEach(c => c.classList.remove('active'));
 
-    let obj = null;
-    let infoExtra = '';
     const bloqueAsig = document.getElementById('bloqueEditarDatosAsignada');
     bloqueAsig.style.display = 'none';
+    document.getElementById('gest_asig_tel').value = '';
+    document.getElementById('gest_asig_coords').value = '';
 
-    if (tipo === 'plan') {
-      obj = planes.find(x => x.id === idOrCu);
-      infoExtra = `Saldo del plan: <b style="color:#75b798;">$${obj.saldoRestante}</b>`;
-    } else if (tipo === 'esporadico') {
-      obj = esporadicos.find(x => x.id === idOrCu);
-      if (obj.subtipo === 'pase') {
-        infoExtra = `<span class="tag tag-pase">⚠️ PASE (6 SA)</span> | Saldo atrasado: <b style="color:#d8bfff;">${formatearMoneda(obj.saldoRestante || obj.monto || 0)}</b>`;
-      } else if (obj.subtipo === 'localizacion') {
-        infoExtra = `<span class="tag tag-info">📍 Aviso de Localización</span> (${obj.compromisoFecha} ${formatearHora12(obj.compromisoHora)})`;
-      } else {
-        infoExtra = `Compromiso: <b style="color:#ffc107;">$${obj.saldoRestante || obj.monto}</b> (${obj.compromisoFecha} ${formatearHora12(obj.compromisoHora)})`;
-      }
-    } else {
-      obj = rutaFiltrada.find(x => x.cu === idOrCu);
-      infoExtra = `Atraso: <b>${obj.sa} SA</b> | Pago requerido: <b style="color:#75b798;">${formatearMoneda(obj.saldoRestante)}</b>`;
-      if (obj.asignadaPorLider) {
-        bloqueAsig.style.display = 'block';
-        document.getElementById('gest_asig_tel').value = obj.tel || '';
-        document.getElementById('gest_asig_coords').value = obj.coords || '';
-      }
+    let obj = null;
+    if (tipo === 'plan') obj = planes.find(p => String(p.id) === String(idOrCu));
+    if (tipo === 'esporadico') obj = esporadicos.find(e => String(e.id) === String(idOrCu));
+    if (tipo === 'excel') obj = rutaFiltrada.find(r => String(r.cu) === String(idOrCu));
+    if (!obj) return;
+
+    if (tipo === 'excel' && obj.asignadaPorLider) {
+      bloqueAsig.style.display = 'block';
+      document.getElementById('gest_asig_tel').value = obj.tel || '';
+      document.getElementById('gest_asig_coords').value = obj.coords || '';
     }
 
+    const saldoInfo = obj.saldoRestante !== undefined ? `$${obj.saldoRestante}` : `$${obj.monto || 0}`;
     document.getElementById('detalleGestionRuta').innerHTML = `
-      <p style="margin:4px 0;"><b>${obj.nombre}</b> (CU: ${obj.cu})</p>
-      <p style="margin:4px 0 10px; font-size:0.86rem; color:#ccc;">${infoExtra}</p>
+      <div class="card" style="margin-bottom:12px;">
+        <strong>${obj.nombre}</strong> <span class="tag">CU: ${obj.cu}</span>
+        <div style="font-size:0.86rem; color:#ccc; margin-top:4px;">Monto / Saldo: <b style="color:#75b798;">${saldoInfo}</b></div>
+        <div style="font-size:0.82rem; color:#bbb;">📍 ${obj.dir || 'Sin dirección'}</div>
+      </div>
     `;
 
-    const hist = obj.visitas || [];
-    document.getElementById('historialGestionRuta').innerHTML = hist.length
-      ? '<label>Visitas anteriores:</label>' + hist.map(v => {
-          const hTxt = v.horaCompromiso ? ' ' + formatearHora12(v.horaCompromiso) : '';
-          const gicTxt = v.gicNombre ? ` · <b>${v.gicNombre}</b>` : '';
-          return `
-            <div class="hist-item">
-              <b>${v.fecha}</b>${gicTxt}: ${v.resultado} ${v.fechaCompromiso ? `(${v.fechaCompromiso}${hTxt})` : ''}
-              ${v.nota ? `<br><span style="color:#9ec5fe;">↳ ${v.nota}</span>` : ''}
-            </div>
-          `;
-        }).join('')
-      : '';
+    const visitas = obj.visitas || [];
+    const histCont = document.getElementById('historialGestionRuta');
+    if (visitas.length > 0) {
+      histCont.innerHTML = '<label>Historial de visitas:</label>' + visitas.map(v => {
+        const hTxt = v.horaCompromiso ? ' ' + formatearHora12(v.horaCompromiso) : '';
+        return `
+          <div class="hist-item">
+            <b>${v.fecha}</b>${v.gicNombre ? ` <span style="color:#0dcaf0;">(${v.gicNombre})</span>` : ''}: ${v.resultado}
+            ${v.fechaCompromiso ? ` (${v.fechaCompromiso}${hTxt})` : ''}
+            ${v.nota ? `<br><span style="color:#9ec5fe;">↳ ${v.nota}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    } else {
+      histCont.innerHTML = '';
+    }
 
     document.getElementById('modalGestionRuta').style.display = 'block';
   }
 
-  function responderLocalizado(si) {
-    document.getElementById('btnLocSi').className = si ? 'btn-yn selected-si' : 'btn-yn';
-    document.getElementById('btnLocNo').className = !si ? 'btn-yn selected-no' : 'btn-yn';
-    document.getElementById('bloqueNoLocalizado').style.display = !si ? 'block' : 'none';
-    document.getElementById('paso2Abono').style.display = si ? 'block' : 'none';
-    if (!si) {
-      document.getElementById('bloqueSiAbonoExcel').style.display = 'none';
-      document.getElementById('bloqueNoAbono').style.display = 'none';
+  function obtenerRegistroGestionActual() {
+    const { tipo, idOrCu } = gestionActual;
+    if (tipo === 'plan') return planes.find(p => String(p.id) === String(idOrCu));
+    if (tipo === 'esporadico') return esporadicos.find(e => String(e.id) === String(idOrCu));
+    if (tipo === 'excel') return rutaFiltrada.find(r => String(r.cu) === String(idOrCu));
+    return null;
+  }
+
+  function aplicarDatosOpcionalesAsignada(reg) {
+    if (!reg || gestionActual.tipo !== 'excel' || !reg.asignadaPorLider) return true;
+    const telNuevo = document.getElementById('gest_asig_tel').value.trim();
+    const coordsNuevas = document.getElementById('gest_asig_coords').value.trim();
+
+    if (coordsNuevas && !parsearCoordenadas(coordsNuevas)) {
+      alert('Formato de coordenadas inválido. Usa: latitud, longitud (Ej. 19.7485, -88.7062)');
+      return false;
     }
+
+    reg.tel = telNuevo;
+    reg.coords = coordsNuevas;
+
+    const cuNorm = String(reg.cu || '').trim();
+    if (cuNorm) {
+      const cli = clientes.find(c => String(c.cu).trim() === cuNorm);
+      if (cli) {
+        if (telNuevo) cli.tel = telNuevo;
+        if (coordsNuevas) cli.coords = coordsNuevas;
+      } else if (telNuevo || coordsNuevas) {
+        clientes.unshift({
+          cu: cuNorm,
+          nombre: reg.nombre || 'Cliente',
+          tel: telNuevo,
+          dir: reg.dir || '',
+          ref: reg.ref || '',
+          coords: coordsNuevas
+        });
+      }
+      localStorage.setItem('app_clientes', JSON.stringify(clientes));
+    }
+    return true;
   }
 
   function toggleAgendarLocNoEncontrado(checked) {
     document.getElementById('boxFechaLocNoEncontrado').style.display = checked ? 'block' : 'none';
   }
 
-  function responderAbono(si) {
-    document.getElementById('btnAboSi').className = si ? 'btn-yn selected-si' : 'btn-yn';
-    document.getElementById('btnAboNo').className = !si ? 'btn-yn selected-no' : 'btn-yn';
+  function responderLocalizado(si) {
+    document.getElementById('btnLocSi').className = 'btn-yn' + (si ? ' selected-si' : '');
+    document.getElementById('btnLocNo').className = 'btn-yn' + (!si ? ' selected-no' : '');
 
     if (si) {
-      if (gestionActual.tipo === 'plan') {
-        cerrarModal('modalGestionRuta');
-        abrirModalAbono(gestionActual.idOrCu);
-        return;
-      }
-      document.getElementById('bloqueSiAbonoExcel').style.display = 'block';
-      document.getElementById('bloqueNoAbono').style.display = 'none';
-      verificarSiAbonoEsParcial();
+      document.getElementById('bloqueNoLocalizado').style.display = 'none';
+      document.getElementById('paso2Abono').style.display = 'block';
     } else {
+      document.getElementById('paso2Abono').style.display = 'none';
       document.getElementById('bloqueSiAbonoExcel').style.display = 'none';
-      document.getElementById('bloqueNoAbono').style.display = 'block';
+      document.getElementById('bloqueNoAbono').style.display = 'none';
+      document.getElementById('bloqueNoLocalizado').style.display = 'block';
     }
   }
 
-  function verificarSiAbonoEsParcial() {
-    const saldoPendiente = obtenerSaldoPendienteGestionActual();
-    const montoInput = parseFloat(document.getElementById('montoCobradoExcel').value) || 0;
-    const restante = Math.max(0, Math.round((saldoPendiente - montoInput) * 100) / 100);
-    const box = document.getElementById('boxCompromisoAbonoParcial');
+  function guardarNoLocalizado() {
+    const reg = obtenerRegistroGestionActual();
+    if (!reg) return;
+    if (!aplicarDatosOpcionalesAsignada(reg)) return;
 
-    if (saldoPendiente > 0 && montoInput > 0 && restante > 0) {
+    const nota = document.getElementById('notaNoLocalizado').value.trim();
+    const agendarLoc = document.getElementById('chkAgendarLocNoEncontrado').checked;
+    const fechaLoc = agendarLoc ? (document.getElementById('fechaLocNoEncontrado').value || hoyISO()) : null;
+    const horaLoc = agendarLoc ? (document.getElementById('horaLocNoEncontrado').value || '09:00') : null;
+    const gicFirma = obtenerFirmaGicActual();
+
+    if (!reg.visitas) reg.visitas = [];
+    const resultadoTexto = agendarLoc
+      ? `No se localizó · Aviso localización (${fechaLoc} ${formatearHora12(horaLoc)})`
+      : 'No se localizó';
+
+    reg.visitas.unshift({
+      fecha: hoyISO(),
+      gicNombre: gicFirma,
+      resultado: resultadoTexto,
+      fechaCompromiso: fechaLoc,
+      horaCompromiso: horaLoc,
+      nota
+    });
+
+    if (agendarLoc) {
+      reg.compromisoFecha = fechaLoc;
+      reg.compromisoHora = horaLoc;
+      reg.avisoLocalizacion = `${fechaLoc} ${horaLoc}`;
+      if (gestionActual.tipo === 'esporadico' && reg.subtipo !== 'pase') {
+        reg.subtipo = 'localizacion';
+      }
+    }
+
+    guardarEnHistorialGlobal(reg.cu, 'Ruta', resultadoTexto, fechaLoc, horaLoc, nota);
+    guardarTodoLocal();
+
+    enviarGestionUnicaANube({
+      id_cuenta: reg.cu,
+      estatus: agendarLoc ? 'Aviso localización' : 'No localizado',
+      etiqueta: agendarLoc ? 'Aviso de localización' : 'No localizado',
+      aviso_localizacion: agendarLoc ? `${fechaLoc} ${horaLoc}` : '',
+      notas: nota
+    }, reg);
+
+    cerrarModal('modalGestionRuta');
+    renderRuta();
+  }
+
+  function verificarSiAbonoEsParcial() {
+    const reg = obtenerRegistroGestionActual();
+    const box = document.getElementById('boxCompromisoAbonoParcial');
+    if (!reg || !box) return;
+
+    const monto = parseFloat(document.getElementById('montoCobradoExcel').value) || 0;
+    const saldoActual = parseFloat(reg.saldoRestante !== undefined ? reg.saldoRestante : (reg.monto || 0)) || 0;
+    const restante = Math.round((saldoActual - monto) * 100) / 100;
+
+    if (monto > 0 && restante > 0) {
       document.getElementById('lblRestanteAbonoParcial').textContent = formatearMoneda(restante);
       box.style.display = 'block';
     } else {
@@ -4729,362 +4891,276 @@
     document.getElementById('camposCompParcial').style.display = checked ? 'block' : 'none';
   }
 
-  function seleccionarEtiquetaNoAbono(etiqueta, btn) {
-    gestionActual.etiqueta = etiqueta;
-    document.querySelectorAll('.chip-opt').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('boxFechaCompromisoRuta').style.display =
-      (etiqueta === 'Compromiso de pago') ? 'block' : 'none';
-  }
+  function responderAbono(si) {
+    document.getElementById('btnAboSi').className = 'btn-yn' + (si ? ' selected-si' : '');
+    document.getElementById('btnAboNo').className = 'btn-yn' + (!si ? ' selected-no' : '');
 
-  function guardarNoLocalizado() {
-    const nota = document.getElementById('notaNoLocalizado').value.trim();
-    const agendarLoc = document.getElementById('chkAgendarLocNoEncontrado').checked;
-    const fechaLoc = agendarLoc ? document.getElementById('fechaLocNoEncontrado').value : null;
-    const horaLoc = agendarLoc ? document.getElementById('horaLocNoEncontrado').value : null;
-    const gicFirma = obtenerFirmaGicActual();
-
-    if (agendarLoc && !fechaLoc) {
-      return alert('Selecciona la fecha del aviso de localización.');
-    }
-
-    const resultadoTxt = agendarLoc
-      ? `No localizado (Aviso localización: ${fechaLoc} ${formatearHora12(horaLoc)})`
-      : 'No localizado';
-    const visita = {
-      fecha: hoyISO(),
-      gicNombre: gicFirma,
-      resultado: resultadoTxt,
-      fechaCompromiso: fechaLoc,
-      horaCompromiso: horaLoc,
-      nota
-    };
-
-    if (gestionActual.tipo === 'plan') {
-      const p = planes.find(x => x.id === gestionActual.idOrCu);
-      if (!p.visitas) p.visitas = [];
-      p.visitas.unshift(visita);
-      if (agendarLoc) {
-        p.compromisoFecha = fechaLoc;
-        p.compromisoHora = horaLoc;
+    if (si) {
+      document.getElementById('bloqueNoAbono').style.display = 'none';
+      if (gestionActual.tipo === 'plan') {
+        const planId = gestionActual.idOrCu;
+        cerrarModal('modalGestionRuta');
+        abrirModalAbono(planId);
+      } else {
+        const reg = obtenerRegistroGestionActual();
+        if (reg) {
+          document.getElementById('montoCobradoExcel').value = reg.saldoRestante || reg.monto || '';
+        }
+        document.getElementById('bloqueSiAbonoExcel').style.display = 'block';
+        verificarSiAbonoEsParcial();
       }
-      guardarEnHistorialGlobal(p.cu, 'Plan de Pago', resultadoTxt, fechaLoc, horaLoc, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: p.cu,
-        estatus: 'No localizado',
-        etiqueta: 'No localizado',
-        aviso_localizacion: agendarLoc ? `${fechaLoc} ${horaLoc}` : '',
-        notas: nota
-      });
-      localStorage.setItem('app_planes', JSON.stringify(planes));
-    } else if (gestionActual.tipo === 'esporadico') {
-      const e = esporadicos.find(x => x.id === gestionActual.idOrCu);
-      if (!e.visitas) e.visitas = [];
-      e.visitas.unshift(visita);
-      if (agendarLoc) {
-        e.compromisoFecha = fechaLoc;
-        e.compromisoHora = horaLoc;
-        if (e.subtipo !== 'pase') e.subtipo = 'localizacion';
-      }
-      guardarEnHistorialGlobal(e.cu, 'Ruta', resultadoTxt, fechaLoc, horaLoc, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: e.cu,
-        estatus: 'No localizado',
-        etiqueta: 'No localizado',
-        aviso_localizacion: agendarLoc ? `${fechaLoc} ${horaLoc}` : '',
-        notas: nota
-      });
-      localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
     } else {
-      const r = rutaFiltrada.find(x => x.cu === gestionActual.idOrCu);
-      if (!aplicarDatosOpcionalesAsignada(r)) return;
-      if (!r.visitas) r.visitas = [];
-      r.visitas.unshift(visita);
-      if (agendarLoc) {
-        r.compromisoFecha = fechaLoc;
-        r.compromisoHora = horaLoc;
-        r.avisoLocalizacion = `${fechaLoc} ${horaLoc}`;
-      }
-      guardarEnHistorialGlobal(r.cu, 'Ruta Atraso', resultadoTxt, fechaLoc, horaLoc, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: r.cu,
-        estatus: 'No localizado',
-        etiqueta: 'No localizado',
-        aviso_localizacion: agendarLoc ? `${fechaLoc} ${horaLoc}` : '',
-        notas: nota
-      }, r);
-      localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
+      document.getElementById('bloqueSiAbonoExcel').style.display = 'none';
+      document.getElementById('bloqueNoAbono').style.display = 'block';
     }
-
-    cerrarModal('modalGestionRuta');
-    renderRuta();
-    actualizarResumenMenu();
   }
 
   function guardarCobroExcel() {
+    const reg = obtenerRegistroGestionActual();
+    if (!reg) return;
+    if (!aplicarDatosOpcionalesAsignada(reg)) return;
+
     const monto = parseFloat(document.getElementById('montoCobradoExcel').value);
     const nota = document.getElementById('notaCobradoExcel').value.trim();
+    if (!monto || monto <= 0) return alert('Ingresa el monto cobrado.');
+
+    const saldoPrevio = reg.saldoRestante !== undefined ? reg.saldoRestante : (reg.monto || 0);
+    reg.saldoRestante = Math.max(0, Math.round((saldoPrevio - monto) * 100) / 100);
+    reg.avisoLocalizacion = null;
+
+    const agendarComp = reg.saldoRestante > 0 && document.getElementById('chkAgendarCompParcial').checked;
+    const fechaComp = agendarComp ? (document.getElementById('fechaCompParcial').value || hoyISO()) : null;
+    const horaComp = agendarComp ? (document.getElementById('horaCompParcial').value || '09:00') : null;
     const gicFirma = obtenerFirmaGicActual();
-    if (!monto || monto <= 0) return alert('Ingresa un monto válido.');
 
-    const agendarComp = document.getElementById('chkAgendarCompParcial').checked;
-    const fechaComp = agendarComp ? document.getElementById('fechaCompParcial').value : null;
-    const horaComp = agendarComp ? document.getElementById('horaCompParcial').value : null;
-
-    if (agendarComp && !fechaComp) {
-      return alert('Selecciona la fecha del compromiso de pago por el resto.');
-    }
-
-    if (gestionActual.tipo === 'esporadico') {
-      const e = esporadicos.find(x => x.id === gestionActual.idOrCu);
-      const saldoActual = parseFloat(e.saldoRestante || e.monto || 0);
-      const nuevoSaldo = saldoActual > 0 ? Math.max(0, Math.round((saldoActual - monto) * 100) / 100) : 0;
-
-      if (!e.visitas) e.visitas = [];
-      const resTxt = agendarComp && nuevoSaldo > 0
-        ? `Abonó $${monto} · Compromiso resto ($${nuevoSaldo}) para ${fechaComp}`
-        : `Abonó $${monto}`;
-
-      e.visitas.unshift({
-        fecha: hoyISO(),
-        gicNombre: gicFirma,
-        resultado: resTxt,
-        fechaCompromiso: agendarComp && nuevoSaldo > 0 ? fechaComp : null,
-        horaCompromiso: agendarComp && nuevoSaldo > 0 ? horaComp : null,
-        nota
-      });
-      e.saldoRestante = nuevoSaldo;
-
-      if (nuevoSaldo <= 0) {
-        e.cobrada = true;
-      } else if (agendarComp) {
-        e.compromisoFecha = fechaComp;
-        e.compromisoHora = horaComp;
-        if (e.subtipo === 'localizacion') e.subtipo = 'compromiso';
+    if (agendarComp) {
+      reg.compromisoFecha = fechaComp;
+      reg.compromisoHora = horaComp;
+      if (gestionActual.tipo === 'esporadico' && reg.subtipo !== 'pase') {
+        reg.subtipo = 'compromiso';
       }
-
-      guardarEnHistorialGlobal(
-        e.cu,
-        e.subtipo === 'pase' ? 'Pase (6 SA)' : 'Esporádico',
-        resTxt,
-        agendarComp && nuevoSaldo > 0 ? fechaComp : null,
-        agendarComp && nuevoSaldo > 0 ? horaComp : null,
-        nota
-      );
-      enviarGestionUnicaANube({
-        id_cuenta: e.cu,
-        estatus: nuevoSaldo <= 0 ? 'Liquidado' : 'Abono parcial',
-        etiqueta: agendarComp && nuevoSaldo > 0 ? 'Compromiso de pago' : 'Abonó',
-        monto_abonado: String(monto),
-        fecha_compromiso: agendarComp && nuevoSaldo > 0 ? fechaComp : '',
-        monto_compromiso: agendarComp && nuevoSaldo > 0 ? String(nuevoSaldo) : '',
-        notas: nota
-      });
-      localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
     } else {
-      const r = rutaFiltrada.find(x => x.cu === gestionActual.idOrCu);
-      if (!aplicarDatosOpcionalesAsignada(r)) return;
-
-      const nuevoSaldo = Math.max(0, Math.round((r.saldoRestante - monto) * 100) / 100);
-      r.saldoRestante = nuevoSaldo;
-
-      const tieneCompResto = agendarComp && nuevoSaldo > 0;
-      const resTxt = tieneCompResto
-        ? `Abonó $${monto} · Compromiso resto ($${nuevoSaldo}) para ${fechaComp}`
-        : `Abonó $${monto}`;
-
-      if (!r.visitas) r.visitas = [];
-      r.visitas.unshift({
-        fecha: hoyISO(),
-        gicNombre: gicFirma,
-        resultado: resTxt,
-        fechaCompromiso: tieneCompResto ? fechaComp : null,
-        horaCompromiso: tieneCompResto ? horaComp : null,
-        nota
-      });
-
-      if (nuevoSaldo <= 0) {
-        r.cobrada = true;
-        r.compromisoFecha = null;
-        r.compromisoHora = null;
-        r.avisoLocalizacion = null;
-      } else if (tieneCompResto) {
-        r.compromisoFecha = fechaComp;
-        r.compromisoHora = horaComp;
-        r.avisoLocalizacion = null;
-      }
-
-      guardarEnHistorialGlobal(
-        r.cu,
-        'Ruta Atraso',
-        resTxt,
-        tieneCompResto ? fechaComp : null,
-        tieneCompResto ? horaComp : null,
-        nota
-      );
-      enviarGestionUnicaANube({
-        id_cuenta: r.cu,
-        estatus: nuevoSaldo <= 0 ? 'Liquidado' : 'Abono parcial',
-        etiqueta: tieneCompResto ? 'Compromiso de pago' : 'Abonó',
-        monto_abonado: String(monto),
-        fecha_compromiso: tieneCompResto ? fechaComp : '',
-        monto_compromiso: tieneCompResto ? String(nuevoSaldo) : '',
-        notas: nota
-      }, r);
-      localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
+      reg.compromisoFecha = null;
+      reg.compromisoHora = null;
     }
 
-    cerrarModal('modalGestionRuta');
-    renderRuta();
-    actualizarResumenMenu();
-  }
+    if (!reg.visitas) reg.visitas = [];
+    const resTexto = agendarComp
+      ? `Abonó $${monto} · Compromiso resto (${fechaComp} ${formatearHora12(horaComp)})`
+      : `Abonó $${monto}`;
 
-  function guardarEtiquetaNoAbono() {
-    if (!gestionActual.etiqueta) return alert('Selecciona una de las etiquetas.');
-    const nota = document.getElementById('notaNoAbonoRuta').value.trim();
-    const esCompromiso = gestionActual.etiqueta === 'Compromiso de pago';
-    const fechaComp = esCompromiso ? document.getElementById('fechaCompromisoRuta').value : null;
-    const horaComp = esCompromiso ? document.getElementById('horaCompromisoRuta').value : null;
-    const gicFirma = obtenerFirmaGicActual();
-
-    if (esCompromiso && !fechaComp) return alert('Selecciona la fecha del compromiso.');
-
-    const visita = {
+    reg.visitas.unshift({
       fecha: hoyISO(),
       gicNombre: gicFirma,
-      resultado: gestionActual.etiqueta,
+      resultado: resTexto,
       fechaCompromiso: fechaComp,
       horaCompromiso: horaComp,
       nota
-    };
+    });
 
-    if (gestionActual.tipo === 'plan') {
-      const p = planes.find(x => x.id === gestionActual.idOrCu);
-      if (!p.visitas) p.visitas = [];
-      p.visitas.unshift(visita);
-      if (esCompromiso) {
-        p.compromisoFecha = fechaComp;
-        p.compromisoHora = horaComp;
-      }
-      guardarEnHistorialGlobal(p.cu, 'Plan de Pago', gestionActual.etiqueta, fechaComp, horaComp, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: p.cu,
-        estatus: 'No abonó',
-        etiqueta: gestionActual.etiqueta,
-        fecha_compromiso: fechaComp || '',
-        monto_compromiso: esCompromiso ? String(p.saldoRestante || 0) : '',
-        notas: nota
-      });
-      localStorage.setItem('app_planes', JSON.stringify(planes));
-    } else if (gestionActual.tipo === 'esporadico') {
-      const e = esporadicos.find(x => x.id === gestionActual.idOrCu);
-      if (!e.visitas) e.visitas = [];
-      e.visitas.unshift(visita);
-      if (esCompromiso) {
-        e.compromisoFecha = fechaComp;
-        e.compromisoHora = horaComp;
-        if (e.subtipo === 'localizacion') e.subtipo = 'compromiso';
-      }
-      guardarEnHistorialGlobal(e.cu, 'Esporádico', gestionActual.etiqueta, fechaComp, horaComp, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: e.cu,
-        estatus: 'No abonó',
-        etiqueta: gestionActual.etiqueta,
-        fecha_compromiso: fechaComp || '',
-        monto_compromiso: esCompromiso ? String(e.saldoRestante || e.monto || 0) : '',
-        notas: nota
-      });
-      localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
-    } else {
-      const r = rutaFiltrada.find(x => x.cu === gestionActual.idOrCu);
-      if (!aplicarDatosOpcionalesAsignada(r)) return;
-      if (!r.visitas) r.visitas = [];
-      r.visitas.unshift(visita);
-      if (esCompromiso) {
-        r.compromisoFecha = fechaComp;
-        r.compromisoHora = horaComp;
-        r.avisoLocalizacion = null;
-      }
-      guardarEnHistorialGlobal(r.cu, 'Ruta Atraso', gestionActual.etiqueta, fechaComp, horaComp, nota);
-      enviarGestionUnicaANube({
-        id_cuenta: r.cu,
-        estatus: 'No abonó',
-        etiqueta: gestionActual.etiqueta,
-        fecha_compromiso: fechaComp || '',
-        monto_compromiso: esCompromiso ? String(r.saldoRestante || 0) : '',
-        notas: nota
-      }, r);
-      localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
+    guardarEnHistorialGlobal(reg.cu, 'Ruta', resTexto, fechaComp, horaComp, nota);
+
+    if (reg.saldoRestante <= 0) {
+      reg.cobrada = true;
     }
 
+    enviarGestionUnicaANube({
+      id_cuenta: reg.cu,
+      estatus: reg.cobrada ? 'Liquidado' : (agendarComp ? 'Abono + Compromiso' : 'Abono parcial'),
+      etiqueta: agendarComp ? 'Abonó + Compromiso' : 'Abonó',
+      monto_abonado: String(monto),
+      fecha_compromiso: fechaComp || '',
+      monto_compromiso: agendarComp ? String(reg.saldoRestante) : '',
+      aviso_localizacion: '',
+      notas: nota
+    }, reg);
+
+    guardarTodoLocal();
     cerrarModal('modalGestionRuta');
     renderRuta();
     actualizarResumenMenu();
   }
 
+  function seleccionarEtiquetaNoAbono(etiqueta, btnEl) {
+    gestionActual.etiqueta = etiqueta;
+    document.querySelectorAll('.chip-opt').forEach(c => c.classList.remove('active'));
+    btnEl.classList.add('active');
+
+    const boxFecha = document.getElementById('boxFechaCompromisoRuta');
+    boxFecha.style.display = (etiqueta === 'Compromiso de pago') ? 'block' : 'none';
+  }
+
+  function guardarEtiquetaNoAbono() {
+    if (!gestionActual.etiqueta) return alert('Selecciona una de las 5 etiquetas.');
+    const reg = obtenerRegistroGestionActual();
+    if (!reg) return;
+    if (!aplicarDatosOpcionalesAsignada(reg)) return;
+
+    const nota = document.getElementById('notaNoAbonoRuta').value.trim();
+    const esComp = gestionActual.etiqueta === 'Compromiso de pago';
+    const fechaComp = esComp ? (document.getElementById('fechaCompromisoRuta').value || hoyISO()) : null;
+    const horaComp = esComp ? (document.getElementById('horaCompromisoRuta').value || '09:00') : null;
+    const gicFirma = obtenerFirmaGicActual();
+
+    if (!reg.visitas) reg.visitas = [];
+    reg.visitas.unshift({
+      fecha: hoyISO(),
+      gicNombre: gicFirma,
+      resultado: `Localizado - No abonó (${gestionActual.etiqueta})`,
+      fechaCompromiso: fechaComp,
+      horaCompromiso: horaComp,
+      nota
+    });
+
+    if (esComp) {
+      reg.compromisoFecha = fechaComp;
+      reg.compromisoHora = horaComp;
+      reg.avisoLocalizacion = null;
+      if (gestionActual.tipo === 'esporadico' && reg.subtipo !== 'pase') {
+        reg.subtipo = 'compromiso';
+      }
+    }
+
+    guardarEnHistorialGlobal(
+      reg.cu,
+      'Ruta',
+      `No abonó - ${gestionActual.etiqueta}`,
+      fechaComp,
+      horaComp,
+      nota
+    );
+
+    enviarGestionUnicaANube({
+      id_cuenta: reg.cu,
+      estatus: 'No abonó',
+      etiqueta: gestionActual.etiqueta,
+      fecha_compromiso: fechaComp || '',
+      monto_compromiso: esComp ? String(reg.saldoRestante || reg.monto || 0) : '',
+      notas: nota
+    }, reg);
+
+    guardarTodoLocal();
+    cerrarModal('modalGestionRuta');
+    renderRuta();
+    actualizarResumenMenu();
+  }
+
+  function guardarTodoLocal() {
+    localStorage.setItem('app_planes', JSON.stringify(planes));
+    localStorage.setItem('app_ruta_excel', JSON.stringify(rutaFiltrada));
+    localStorage.setItem('app_esporadicos', JSON.stringify(esporadicos));
+  }
+
   // ==========================================
-  // 7. NOTIFICACIONES (CAMPANA)
+  // 8. NOTIFICACIONES (CAMPANA) Y RESUMEN MENÚ
   // ==========================================
-  function obtenerAvisosActivos() {
+  function obtenerNotificaciones() {
     const hoy = hoyISO();
     const avisos = [];
-    const cusEnPlanActivo = obtenerSetCUsConPlanActivo();
 
     planes.filter(p => !p.liquidado).forEach(p => {
       const prox = obtenerProximoPagoPendiente(p);
-      const fechaVenc = prox ? prox.fecha : p.vencimiento;
-      const fechaObj = p.compromisoFecha || fechaVenc;
-      const horaStr = p.compromisoHora ? ' ' + formatearHora12(p.compromisoHora) : '';
-      if (fechaObj <= hoy) {
+      const f = p.compromisoFecha || (prox ? prox.fecha : p.vencimiento);
+      if (f <= hoy) {
+        const horaStr = p.compromisoHora ? ` (${formatearHora12(p.compromisoHora)})` : '';
         avisos.push({
-          titulo: `Plan: ${p.nombre} (CU: ${p.cu})`,
-          detalle: fechaObj < hoy ? `Atrasado desde ${fechaObj}${horaStr} — Resta $${p.saldoRestante}` : `Vence hoy${horaStr} — Resta $${p.saldoRestante}`,
-          atrasado: fechaObj < hoy
+          titulo: p.nombre,
+          cu: p.cu,
+          tipo: p.compromisoFecha ? `Compromiso Plan${horaStr}` : (f < hoy ? 'Plan Atrasado' : 'Pago Plan Hoy'),
+          fecha: f,
+          monto: prox ? prox.monto : p.saldoRestante
         });
       }
     });
 
-    esporadicos.filter(e => !e.cobrada && e.subtipo !== 'pase' && e.compromisoFecha && e.compromisoFecha <= hoy).forEach(e => {
-      if (e.cu && e.cu !== 'S/N' && cusEnPlanActivo.has(String(e.cu).trim())) return;
-
-      const horaStr = e.compromisoHora ? ' ' + formatearHora12(e.compromisoHora) : '';
+    esporadicos.filter(e => !e.cobrada && e.subtipo !== 'pase' && estaDentroDeVentana2Dias(e.compromisoFecha)).forEach(e => {
+      const horaStr = e.compromisoHora ? ` (${formatearHora12(e.compromisoHora)})` : '';
       const esLoc = e.subtipo === 'localizacion';
       avisos.push({
-        titulo: `${esLoc ? '📍 Localización' : 'Compromiso'}: ${e.nombre} (CU: ${e.cu})`,
-        detalle: e.compromisoFecha < hoy
-          ? `${esLoc ? 'Localización atrasada' : 'Compromiso atrasado'} (${e.compromisoFecha}${horaStr})${!esLoc && e.monto > 0 ? ' — $' + (e.saldoRestante || e.monto) : ''}`
-          : `${esLoc ? 'Localizar hoy' : 'Compromiso hoy'}${horaStr}${!esLoc && e.monto > 0 ? ' — $' + (e.saldoRestante || e.monto) : ''}`,
-        atrasado: e.compromisoFecha < hoy
+        titulo: e.nombre,
+        cu: e.cu,
+        tipo: esLoc ? `📍 Aviso Localización${horaStr}` : `🤝 Compromiso Pago${horaStr}`,
+        fecha: e.compromisoFecha,
+        monto: e.saldoRestante || e.monto
       });
     });
 
-    rutaFiltrada.filter(r => !r.cobrada && r.compromisoFecha && r.compromisoFecha <= hoy).forEach(r => {
-      if (cusEnPlanActivo.has(String(r.cu).trim())) return;
-
-      const horaStr = r.compromisoHora ? ' ' + formatearHora12(r.compromisoHora) : '';
+    rutaFiltrada.filter(r => !r.cobrada && (r.compromisoFecha || r.avisoLocalizacion) && estaDentroDeVentana2Dias(r.compromisoFecha)).forEach(r => {
+      const horaStr = r.compromisoHora ? ` (${formatearHora12(r.compromisoHora)})` : '';
       const esLoc = Boolean(r.avisoLocalizacion);
       avisos.push({
-        titulo: `${esLoc ? '📍 Localización' : 'Compromiso Ruta'}: ${r.nombre} (CU: ${r.cu})`,
-        detalle: r.compromisoFecha < hoy
-          ? `${esLoc ? 'Localización atrasada' : 'Compromiso atrasado'} (${r.compromisoFecha}${horaStr})`
-          : `${esLoc ? 'Localizar hoy' : 'Compromiso hoy'}${horaStr}`,
-        atrasado: r.compromisoFecha < hoy
+        titulo: r.nombre,
+        cu: r.cu,
+        tipo: esLoc ? `📍 Aviso Localización${horaStr}` : `🤝 Compromiso Cuenta${horaStr}`,
+        fecha: r.compromisoFecha,
+        monto: r.saldoRestante
       });
     });
 
     return avisos;
   }
 
+  function actualizarResumenMenu() {
+    limpiarPasesSemanaAnterior();
+    const hoy = hoyISO();
+    const avisos = obtenerNotificaciones();
+    const badge = document.getElementById('badgeNotif');
+    if (avisos.length > 0 && !esLider()) {
+      badge.style.display = 'inline-block';
+      badge.textContent = avisos.length;
+    } else {
+      badge.style.display = 'none';
+    }
+
+    const cusConPlanActivo = obtenerSetCUsConPlanActivo();
+    const plansHoy = planes.filter(p => !p.liquidado && (p.compromisoFecha || (obtenerProximoPagoPendiente(p)?.fecha || p.vencimiento)) <= hoy).length;
+    const espPend = esporadicos.filter(e => !e.cobrada && (e.subtipo === 'pase' || estaDentroDeVentana2Dias(e.compromisoFecha))).length;
+    const excelPend = rutaFiltrada.filter(r => {
+      if (r.cobrada) return false;
+      if (r.cu && cusConPlanActivo.has(String(r.cu).trim())) return false;
+      if ((r.compromisoFecha || r.avisoLocalizacion) && !estaDentroDeVentana2Dias(r.compromisoFecha)) return false;
+      return true;
+    }).length;
+    const totalRuta = plansHoy + espPend + excelPend;
+
+    document.getElementById('subRuta').textContent = totalRuta + ' pendientes';
+    document.getElementById('subClientes').textContent = clientes.length + ' guardados';
+    document.getElementById('subPlanes').textContent = planes.filter(p => !p.liquidado).length + ' activos';
+    document.getElementById('subExcel').textContent = ultimaCargaExcel;
+
+    const totalClientesLider = Object.keys(liderClientesOcultos).length;
+    const totalCarteraLider = Object.keys(liderCarteraOculta).length;
+    const asignadasLider = Object.values(liderCarteraOculta).filter(x => x.asignadoA).length;
+    const subLiderBD = document.getElementById('subLiderBD');
+    if (subLiderBD) {
+      subLiderBD.textContent = totalClientesLider > 0
+        ? `${totalClientesLider} clientes · ${totalCarteraLider} atraso`
+        : 'Sin cargas';
+    }
+    const subLiderAsig = document.getElementById('subLiderAsig');
+    if (subLiderAsig) {
+      subLiderAsig.textContent = asignadasLider > 0
+        ? `${asignadasLider} asignadas (${liderGicsLista.length} GICs)`
+        : `Cubetas (${liderGicsLista.length} GICs)`;
+    }
+  }
+
   function abrirNotificaciones() {
-    const avisos = obtenerAvisosActivos();
+    if (esLider()) return;
+    const avisos = obtenerNotificaciones();
     const cont = document.getElementById('listaNotificaciones');
     if (avisos.length === 0) {
-      cont.innerHTML = '<p style="color:#888; text-align:center;">Sin pagos ni compromisos vencidos hoy.</p>';
+      cont.innerHTML = '<p style="color:#888; text-align:center;">Sin pagos o compromisos vencidos para hoy.</p>';
     } else {
       cont.innerHTML = avisos.map(a => `
-        <div class="card ${a.atrasado ? 'plan-atraso' : 'plan-hoy'}">
-          <strong>${a.titulo}</strong>
-          <div style="font-size:0.85rem; color:#ddd; margin-top:4px;">${a.detalle}</div>
+        <div class="card plan-hoy">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${a.titulo}</strong>
+            <span class="tag tag-warn">${a.tipo}</span>
+          </div>
+          <div style="font-size:0.84rem; color:#ccc; margin-top:4px;">
+            CU: ${a.cu} | Fecha: <b>${a.fecha}</b> ${a.monto ? `| Monto: <b>$${a.monto}</b>` : ''}
+          </div>
         </div>
       `).join('');
     }
@@ -5092,102 +5168,51 @@
   }
 
   // ==========================================
-  // 8. RESUMEN DEL MENÚ Y RESPALDOS
+  // 9. RESPALDOS (EXPORTAR / IMPORTAR JSON PARA TODOS LOS GICs)
   // ==========================================
-  function actualizarResumenMenu() {
-    limpiarPasesSemanaAnterior();
-    const cusEnPlanActivo = obtenerSetCUsConPlanActivo();
-
-    const planesPend = planes.filter(p => {
-      if (p.liquidado) return false;
-      const prox = obtenerProximoPagoPendiente(p);
-      const fechaObj = p.compromisoFecha || (prox ? prox.fecha : p.vencimiento);
-      return estaDentroDeVentana3Dias(fechaObj);
-    }).length;
-
-    const espPend = esporadicos.filter(e => {
-      if (e.cobrada) return false;
-      if (e.cu && e.cu !== 'S/N' && cusEnPlanActivo.has(String(e.cu).trim())) return false;
-      if (e.subtipo === 'pase') return true;
-      return estaDentroDeVentana3Dias(e.compromisoFecha);
-    }).length;
-
-    const rutaPend = rutaFiltrada.filter(r => {
-      if (r.cobrada) return false;
-      if (cusEnPlanActivo.has(String(r.cu).trim())) return false;
-      if (r.compromisoFecha && !estaDentroDeVentana3Dias(r.compromisoFecha)) return false;
-      return true;
-    }).length;
-
-    const totalRuta = planesPend + espPend + rutaPend;
-    const planesActivosTotales = planes.filter(p => !p.liquidado).length;
-
-    document.getElementById('subRuta').textContent = `${totalRuta} pendientes en ruta`;
-    document.getElementById('subClientes').textContent = `${clientes.length} guardados`;
-    document.getElementById('subPlanes').textContent = `${planesActivosTotales} activos`;
-    document.getElementById('subExcel').textContent = ultimaCargaExcel === 'Sin archivo' ? 'Sin archivo' : `Última: ${ultimaCargaExcel}`;
-
-    const totalCarteraLider = Object.keys(liderCarteraOculta).length;
-    const totalAsignadasLider = Object.values(liderCarteraOculta).filter(x => x.asignadoA).length;
-    const subLiderBD = document.getElementById('subLiderBD');
-    const subLiderAsig = document.getElementById('subLiderAsig');
-    if (subLiderBD) {
-      subLiderBD.textContent = totalCarteraLider > 0 ? `${totalCarteraLider} cuentas en cartera` : 'Sin cargas';
-    }
-    if (subLiderAsig) {
-      subLiderAsig.textContent = totalAsignadasLider > 0 ? `${totalAsignadasLider} asignadas · ${liderGicsLista.length} GICs` : `${liderGicsLista.length} GICs activos`;
-    }
-
-    const avisos = obtenerAvisosActivos();
-    const badge = document.getElementById('badgeNotif');
-    if (avisos.length > 0) {
-      badge.style.display = 'inline-block';
-      badge.textContent = avisos.length;
-    } else {
-      badge.style.display = 'none';
-    }
-  }
-
   function exportarRespaldo() {
-    const data = {
+    if (esLider()) return;
+    const datos = {
       clientes, planes, rutaFiltrada, esporadicos,
-      historialVisitasGlobal, ultimaCargaExcel,
+      historialVisitasGlobal, historialClaridades, ultimaCargaExcel,
+      ajustesApp,
       reportesDiarios: JSON.parse(localStorage.getItem('app_reportes_diarios') || '{}'),
       claridadPago: JSON.parse(localStorage.getItem('app_claridad_pago') || '{}'),
-      historialClaridades,
-      ajustesApp
+      fechaRespaldo: new Date().toISOString()
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `respaldo_ruta_${hoyISO()}.json`;
+    a.download = `respaldo_cartera_${hoyISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
   function importarRespaldo(e) {
+    if (esLider()) return;
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
       try {
-        const d = JSON.parse(evt.target.result);
-        clientes = d.clientes || [];
-        planes = d.planes || [];
-        rutaFiltrada = d.rutaFiltrada || [];
-        esporadicos = d.esporadicos || [];
-        historialVisitasGlobal = d.historialVisitasGlobal || [];
-        historialClaridades = d.historialClaridades || [];
-        ultimaCargaExcel = d.ultimaCargaExcel || 'Sin archivo';
-        if (d.ajustesApp) {
-          ajustesApp = d.ajustesApp;
-          if (ajustesApp.numEmpleado) {
-            const infoSync = buscarEmpleadoPorNumero(ajustesApp.numEmpleado);
-            ajustesApp.nombreGic = infoSync.nombre;
-            ajustesApp.puesto = infoSync.puesto;
-          }
+        const datos = JSON.parse(evt.target.result);
+        if (datos.clientes) clientes = datos.clientes;
+        if (datos.planes) planes = datos.planes;
+        if (datos.rutaFiltrada) rutaFiltrada = datos.rutaFiltrada;
+        if (datos.esporadicos) esporadicos = datos.esporadicos;
+        if (datos.historialVisitasGlobal) historialVisitasGlobal = datos.historialVisitasGlobal;
+        if (datos.historialClaridades) historialClaridades = datos.historialClaridades;
+        if (datos.ultimaCargaExcel) ultimaCargaExcel = datos.ultimaCargaExcel;
+        if (datos.ajustesApp) {
+          ajustesApp = datos.ajustesApp;
           localStorage.setItem('app_ajustes_usuario', JSON.stringify(ajustesApp));
+        }
+        if (datos.reportesDiarios) {
+          localStorage.setItem('app_reportes_diarios', JSON.stringify(datos.reportesDiarios));
+        }
+        if (datos.claridadPago) {
+          localStorage.setItem('app_claridad_pago', JSON.stringify(datos.claridadPago));
         }
 
         localStorage.setItem('app_clientes', JSON.stringify(clientes));
@@ -5197,27 +5222,22 @@
         localStorage.setItem('app_historial_visitas', JSON.stringify(historialVisitasGlobal));
         localStorage.setItem('app_claridades_historial', JSON.stringify(historialClaridades));
         localStorage.setItem('app_ultima_carga', ultimaCargaExcel);
-        if (d.reportesDiarios) {
-          localStorage.setItem('app_reportes_diarios', JSON.stringify(d.reportesDiarios));
-        }
-        if (d.claridadPago) {
-          localStorage.setItem('app_claridad_pago', JSON.stringify(d.claridadPago));
-        }
 
-        limpiarPasesSemanaAnterior();
         cargarEstadoReportes();
         cargarEstadoClaridad();
         recalcularReportes();
         aplicarPermisosEmpleado();
         actualizarResumenMenu();
-        alert('✅ Respaldo restaurado correctamente.');
+        alert('Respaldo restaurado correctamente.');
       } catch (err) {
-        alert('Error al leer el archivo de respaldo.');
+        alert('Archivo de respaldo no válido.');
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   }
 
+  // Inicializar al abrir
   limpiarPasesSemanaAnterior();
   llenarOpcionesHoras();
   cargarEstadoReportes();
@@ -5226,11 +5246,11 @@
   aplicarPermisosEmpleado();
   actualizarResumenMenu();
 
-  if (!esLider() && ajustesApp.numEmpleado) {
-    sincronizarRutaGestorConNube(false);
-  } else if (esLider()) {
+  if (esLider()) {
     descargarGestionesDesdeNubeLider(false);
+  } else {
+    sincronizarRutaGestorConNube(false);
   }
 </script>
 </body>
-</html>s
+</html>
