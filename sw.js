@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cartera-v23';
+const CACHE_NAME = 'cartera-v24';
 const ASSETS = [
   './',
   './index.html',
