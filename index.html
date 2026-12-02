@@ -229,12 +229,133 @@
     </div>
   </div>
 
-  <!-- VISTA LÍDER 1: REPORTES DIARIOS (EN BLANCO) -->
+  <!-- VISTA LÍDER 1: REPORTES DIARIOS (APERTURA / REPORTE DE APERTURA / CORTE DE COBRANZA) -->
   <div id="view-lider-reportes" class="view">
     <div class="top-bar">
       <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
     </div>
-    <div id="contenedorLiderReportes"></div>
+
+    <div class="rep-tabs">
+      <button type="button" id="tabLiderRepApertura" class="rep-tab-btn active" onclick="cambiarSubReporteLider('apertura')">Apertura 📊</button>
+      <button type="button" id="tabLiderRepAsistencia" class="rep-tab-btn" onclick="cambiarSubReporteLider('asistencia')">Rep. Apertura 📋</button>
+      <button type="button" id="tabLiderRepCorte" class="rep-tab-btn" onclick="cambiarSubReporteLider('corte')">Corte Cobranza 💰</button>
+    </div>
+
+    <!-- SUB-VISTA LÍDER A: APERTURA -->
+    <div id="subrep-lider-apertura" class="rep-subview active">
+      <div class="card" style="border-left-color:#0d6efd;">
+        <h4 style="margin:0 0 8px; color:#6ea8fe;">Apertura — GCC Peto</h4>
+
+        <label style="margin-top:4px;">Requerido total ($):</label>
+        <input type="number" id="lid_ap_req_total" placeholder="0.00" step="0.01" oninput="recalcularReportesLider()" />
+
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <div style="flex:1;">
+            <label>Meta de la gerencia ($):</label>
+            <input type="number" id="lid_ap_meta" placeholder="0.00" step="0.01" oninput="recalcularReportesLider()" />
+          </div>
+          <div style="flex:1;">
+            <label>Real ($ cobranza):</label>
+            <input type="number" id="lid_ap_real" placeholder="0.00" step="0.01" oninput="recalcularReportesLider()" />
+          </div>
+        </div>
+
+        <div class="margen-box">
+          <span style="color:#9ec5fe; font-weight:bold;">% de Avance (Real / Meta):</span>
+          <span id="lid_ap_avance_pct" style="font-weight:bold; color:#75b798; font-size:1.05rem;">0.00%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-VISTA LÍDER B: REPORTE DE APERTURA (ASISTENCIA) -->
+    <div id="subrep-lider-asistencia" class="rep-subview">
+      <div class="card" style="border-left-color:#198754;">
+        <h4 style="margin:0 0 8px; color:#75b798;">Reporte de Apertura (Asistencia)</h4>
+
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;">
+            <label style="margin-top:0;">Región:</label>
+            <input type="text" id="lid_asist_region" value="Cancún 3" oninput="recalcularReportesLider()" />
+          </div>
+          <div style="flex:1;">
+            <label style="margin-top:0;">Gcc:</label>
+            <input type="text" id="lid_asist_gcc" value="Peto" oninput="recalcularReportesLider()" />
+          </div>
+        </div>
+
+        <label style="color:#6ea8fe; font-weight:bold;">PLANTILLA TOTAL (#):</label>
+        <input type="number" id="lid_asist_total" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+          <div>
+            <label>DESCANSO (#):</label>
+            <input type="number" id="lid_asist_descanso" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+          <div>
+            <label>AUSENTISMO (#):</label>
+            <input type="number" id="lid_asist_ausentismo" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+          <div>
+            <label>VACACIONES (#):</label>
+            <input type="number" id="lid_asist_vacaciones" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+          <div>
+            <label>INCAPACIDAD (#):</label>
+            <input type="number" id="lid_asist_incapacidad" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+          <div>
+            <label>VACANTE (#):</label>
+            <input type="number" id="lid_asist_vacante" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+          <div>
+            <label>CAPACITACIÓN (#):</label>
+            <input type="number" id="lid_asist_capacitacion" placeholder="0" min="0" oninput="recalcularReportesLider()" />
+          </div>
+        </div>
+
+        <div class="margen-box">
+          <span style="color:#75b798; font-weight:bold;">PLANTILLA EN CAMPO:</span>
+          <span id="lid_asist_campo_calc" style="font-weight:bold; color:#75b798; font-size:1.1rem;">0</span>
+        </div>
+
+        <label style="margin-top:12px;">Vista previa del reporte:</label>
+        <div class="preview-msg" id="previewLiderAsistenciaTexto"></div>
+        <button type="button" class="btn-copy" onclick="copiarTextoReporteLider('asistencia')">📋 Copiar Reporte de Apertura</button>
+      </div>
+    </div>
+
+    <!-- SUB-VISTA LÍDER C: CORTE DE COBRANZA -->
+    <div id="subrep-lider-corte" class="rep-subview">
+      <div class="card" style="border-left-color:#ffc107;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <h4 style="margin:0; color:#ffc107;">Corte de Cobranza por GIC</h4>
+          <button type="button" class="btn-del-mini" onclick="limpiarDatosCorteLider()">Limpiar datos</button>
+        </div>
+        <p style="font-size:0.8rem; color:#aaa; margin:0 0 8px;">
+          Captura los datos por cada GIC; los totales y GICs en $0 se calculan automáticamente para el reporte.
+        </p>
+
+        <div id="listaInputsGicsCorteLider"></div>
+
+        <div style="margin-top:10px; background:#141416; border:1px solid #2c2c2e; border-radius:8px; padding:10px;">
+          <label style="margin-top:0; color:#9ec5fe; font-weight:bold;">GIC con 0 cobranza en campo (calculado / total GICs editable):</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <div style="flex:1;">
+              <span style="font-size:0.75rem; color:#aaa;">Sin cobranza / $0:</span>
+              <input type="number" id="lid_corte_cero_calc" readonly style="background:#1c1c1e; color:#ffc107; font-weight:bold;" />
+            </div>
+            <div style="flex:1;">
+              <span style="font-size:0.75rem; color:#aaa;">Total GICs (editable):</span>
+              <input type="number" id="lid_corte_total_gics" min="0" oninput="recalcularReportesLider()" />
+            </div>
+          </div>
+        </div>
+
+        <label style="margin-top:12px;">Vista previa del reporte:</label>
+        <div class="preview-msg" id="previewLiderCorteTexto"></div>
+        <button type="button" class="btn-copy" onclick="copiarTextoReporteLider('corte')">📋 Copiar Reporte de Corte</button>
+      </div>
+    </div>
   </div>
 
   <!-- VISTA LÍDER 2: INDICADORES (MENÚ: SEGUIMIENTO / COMENTADO PASE) -->
@@ -254,7 +375,7 @@
       <button type="button" class="menu-card" onclick="irA('lider-comentado-pase', 'Comentado Pase')">
         <span class="menu-icon">⚠️</span>
         <span class="menu-title">Comentado pase</span>
-        <span class="menu-sub">En construcción</span>
+        <span class="menu-sub" id="subLiderComentadoPase">Resumen y Detalles</span>
       </button>
     </div>
   </div>
@@ -318,8 +439,13 @@
   <div id="view-lider-comentado-pase" class="view">
     <div class="top-bar">
       <button type="button" class="btn-back" onclick="irA('lider-indicadores', 'Indicadores')">← Indicadores</button>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-mini" style="background:#0dcaf0; color:#000;" onclick="descargarGestionesDesdeNubeLider(true)">☁️ Nube</button>
+        <button type="button" id="btnToggleDetallesPase" class="btn-warn" style="padding:7px 11px; font-size:0.82rem;" onclick="toggleVistaDetallesPase()">📊 Detalles</button>
+      </div>
     </div>
     <div id="contenedorLiderComentadoPase"></div>
+    <div id="contenedorLiderDetallesPase" style="display:none;"></div>
   </div>
 
   <!-- VISTA LÍDER 3: ASIGNACIÓN DE RUTA (CUBETAS + FILTRO ZONA + ORDEN SALDO + MANUAL / ALEATORIO) -->
@@ -416,34 +542,47 @@
     </div>
   </div>
 
-  <!-- VISTA LÍDER 4: BASE DE DATOS (2 ESPACIOS OCULTOS) -->
+  <!-- VISTA LÍDER 4: BASE DE DATOS (3 ESPACIOS OCULTOS) -->
   <div id="view-lider-bd" class="view">
     <div class="top-bar">
       <button type="button" class="btn-back" onclick="irA('menu', 'Panel de Líder')">← Regresar</button>
       <button type="button" class="btn-mini" style="background:#0dcaf0; color:#000;" onclick="subirBaseLiderANube(true)">☁️ Sincronizar a Nube</button>
     </div>
 
-    <!-- ESPACIO 1: LISTADO MAESTRO SEMANAL (LUNES O MARTES) -->
+    <!-- ESPACIO 1: LISTADO MAESTRO SEMANAL (INICIO DE SEMANA) -->
     <div class="card" style="border-left-color:#0d6efd;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-        <h4 style="margin:0; color:#6ea8fe;">1. Listado Maestro Semanal (Lunes / Martes)</h4>
+        <h4 style="margin:0; color:#6ea8fe;">1. Listado Maestro Semanal (Inicio de Semana)</h4>
         <span class="tag tag-sa">Inicio de semana</span>
       </div>
       <p style="font-size:0.83rem; color:#bbb; margin:0 0 10px; line-height:1.45;">
-        Agrega clientes nuevos a la base oculta (sin sobrescribir existentes), compara contra la semana anterior y actualiza al final la cartera en atraso (<b>Col K</b> semanas, <b>Col M</b> saldo total, <b>Col P</b> pago requerido).
+        Actualiza el listado de inicio de semana por Cliente Único (<b>Col K</b> semanas, <b>Col M</b> saldo total, <b>Col P</b> pago requerido). Si un cliente ya no viene en este archivo, pone sus saldos y atrasos en <b>0</b> conservando su registro.
       </p>
       <input type="file" id="inputExcelLiderSemanal" accept=".xlsx, .xls, .csv" />
       <div id="statusExcelLiderSemanal" style="margin-top:10px; font-size:0.86rem;"></div>
     </div>
 
-    <!-- ESPACIO 2: ACTUALIZACIÓN DIARIA DE CARTERA -->
-    <div class="card" style="border-left-color:#198754;">
+    <!-- ESPACIO 2: ACTUALIZACIÓN DE PASE (CUENTAS QUE PENALIZAN EN LA SEMANA) -->
+    <div class="card" style="border-left-color:#6f42c1;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-        <h4 style="margin:0; color:#75b798;">2. Actualización Diaria de Cartera</h4>
-        <span class="tag tag-ok">Seguimiento</span>
+        <h4 style="margin:0; color:#d8bfff;">2. Actualización de Pase (6 Semanas)</h4>
+        <span class="tag tag-pase">Cuentas de Pase</span>
       </div>
       <p style="font-size:0.83rem; color:#bbb; margin:0 0 10px; line-height:1.45;">
-        Agrega clientes nuevos si faltan, clasifica abonos y atrasos comparando <b>Col P</b> y <b>Col K</b> contra la cartera oculta y actualiza al final <b>Col K</b>, <b>Col M</b> y <b>Col P</b>.
+        Actualiza por Cliente Único el saldo total (<b>Col M</b>), semanas atrasadas (<b>Col K</b>) y saldo atrasado (<b>Col P</b>) de las cuentas penalizadas de pase. Deja únicamente las cuentas de este archivo en la cubeta de <b>6 Sem (Pase)</b> y pone en <b>0</b> las que ya no aparezcan.
+      </p>
+      <input type="file" id="inputExcelLiderPase" accept=".xlsx, .xls, .csv" />
+      <div id="statusExcelLiderPase" style="margin-top:10px; font-size:0.86rem;"></div>
+    </div>
+
+    <!-- ESPACIO 3: ACTUALIZACIÓN DIARIA DE CARTERA -->
+    <div class="card" style="border-left-color:#198754;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+        <h4 style="margin:0; color:#75b798;">3. Actualización Diaria de Cartera</h4>
+        <span class="tag tag-ok">Seguimiento Diario</span>
+      </div>
+      <p style="font-size:0.83rem; color:#bbb; margin:0 0 10px; line-height:1.45;">
+        Actualiza por Cliente Único los movimientos diarios (<b>Col K</b>, <b>Col M</b> y <b>Col P</b>). Si un cliente que tenía saldo desaparece en la actualización diaria, actualiza sus saldos/semanas a <b>0</b> y lo marca como <b>Liquidada</b>.
       </p>
       <input type="file" id="inputExcelLiderDiario" accept=".xlsx, .xls, .csv" />
       <div id="statusExcelLiderDiario" style="margin-top:10px; font-size:0.86rem;"></div>
@@ -1681,6 +1820,10 @@
       }
       renderAsignacionLider();
       renderSeguimientoLider();
+      if (document.getElementById('view-lider-comentado-pase').classList.contains('active')) {
+        if (vistaDetallesPaseActiva) renderDetallesPaseLider();
+        else renderComentadoPaseLider();
+      }
       actualizarResumenMenu();
       if (mostrarAlerta) alert(`✅ Nube consultada (${actualizadas} cuentas con actualización de GIC).`);
     } catch (err) {
@@ -1891,10 +2034,12 @@
     localStorage.setItem('app_lider_gics_lista', JSON.stringify(liderGicsLista));
   }
   let liderUltimoResumenSemanal = localStorage.getItem('app_lider_resumen_semanal') || '';
+  let liderUltimoResumenPase = localStorage.getItem('app_lider_resumen_pase') || '';
   let liderUltimoResumenDiario = localStorage.getItem('app_lider_resumen_diario') || '';
   let cubetaActivaLider = '3';
   let cubetaActivaSegLider = '3';
   let seleccionCUsLider = new Set();
+  let vistaDetallesPaseActiva = false;
 
   let ultimaCargaExcel = localStorage.getItem('app_ultima_carga') || 'Sin archivo';
   let miUbicacionActual = null;
@@ -2118,6 +2263,9 @@
     };
   }
 
+  // ------------------------------------------
+  // 1. LISTADO MAESTRO SEMANAL (INICIO DE SEMANA)
+  // ------------------------------------------
   document.getElementById('inputExcelLiderSemanal').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file || !esLider()) return;
@@ -2130,12 +2278,14 @@
       let noSeMovioUnPago = 0;
       let bajoAtraso = 0;
       let nuevosEnAtraso = 0;
-      const nuevaCarteraOculta = {};
+      let quitadosDelListado = 0;
       const fechaProceso = hoyISO();
+      const cusPresentesEnArchivo = new Set();
 
       matriz.forEach(fila => {
         const item = extraerFilaLider(fila);
         if (!item) return;
+        cusPresentesEnArchivo.add(item.cu);
 
         if (!liderClientesOcultos[item.cu]) {
           liderClientesOcultos[item.cu] = {
@@ -2151,9 +2301,11 @@
           };
           clientesNuevos++;
         } else {
-          if (!liderClientesOcultos[item.cu].zona && item.zona) {
-            liderClientesOcultos[item.cu].zona = item.zona;
-          }
+          if (item.zona) liderClientesOcultos[item.cu].zona = item.zona;
+          if (item.nombre) liderClientesOcultos[item.cu].nombre = item.nombre;
+          if (item.dir) liderClientesOcultos[item.cu].dir = item.dir;
+          if (item.diaPago) liderClientesOcultos[item.cu].diaPago = item.diaPago;
+          if (item.planPago) liderClientesOcultos[item.cu].planPago = item.planPago;
           clientesYaExistentes++;
         }
 
@@ -2161,7 +2313,7 @@
         const cliPrev = liderClientesOcultos[item.cu] || {};
         let estatusSemanal = 'Nuevo en semana';
 
-        if (habiaSemanaAnterior && prev) {
+        if (habiaSemanaAnterior && prev && (prev.semanasAtraso > 0 || prev.pagoRequerido > 0 || prev.saldoCuenta > 0)) {
           const diffPagoReq = Math.round((item.pagoRequerido - prev.pagoRequerido) * 100) / 100;
           const diffSemanas = item.semanasAtraso - prev.semanasAtraso;
 
@@ -2182,55 +2334,77 @@
           nuevosEnAtraso++;
         }
 
-        if (item.semanasAtraso > 0 || item.pagoRequerido > 0 || item.saldoCuenta > 0) {
-          const compPrevioVigente = prev && tieneCompromisoVigenteCuenta(prev, fechaProceso) && prev.asignadoA;
-          nuevaCarteraOculta[item.cu] = {
-            cu: item.cu,
-            semanasAtraso: item.semanasAtraso,
-            saldoCuenta: item.saldoCuenta,
-            pagoRequerido: item.pagoRequerido,
-            semanasBaseSemana: item.semanasAtraso,
-            pagoReqBaseSemana: item.pagoRequerido,
-            estatusSemanal: estatusSemanal,
-            estatusDiario: 'Sin movimiento diario',
-            asignadoA: compPrevioVigente ? prev.asignadoA : '',
-            asignadoHasta: compPrevioVigente ? prev.fechaCompromiso : '',
-            asignadoDias: compPrevioVigente ? (prev.asignadoDias || 0) : 0,
-            fechaCompromiso: compPrevioVigente ? prev.fechaCompromiso : '',
-            montoCompromiso: compPrevioVigente ? (prev.montoCompromiso || 0) : 0,
-            montoAbonadoNube: 0,
-            avisoLocalizacion: '',
-            estatusNube: '',
-            etiquetaNube: '',
-            tel: (prev && prev.tel) || cliPrev.tel || '',
-            coords: (prev && prev.coords) || cliPrev.coords || '',
-            historialVisitas: (prev && prev.historialVisitas) ? prev.historialVisitas : [],
-            ultimaActualizacion: fechaProceso
-          };
+        const compPrevioVigente = prev && tieneCompromisoVigenteCuenta(prev, fechaProceso) && prev.asignadoA;
+        liderCarteraOculta[item.cu] = {
+          cu: item.cu,
+          semanasAtraso: item.semanasAtraso,
+          saldoCuenta: item.saldoCuenta,
+          pagoRequerido: item.pagoRequerido,
+          semanasBaseSemana: item.semanasAtraso,
+          saldoCuentaBaseSemana: item.saldoCuenta,
+          pagoReqBaseSemana: item.pagoRequerido,
+          esPaseOficial: false,
+          liquidadaEnSemana: false,
+          quitadaInicioSemana: false,
+          estatusSemanal: estatusSemanal,
+          estatusDiario: 'Sin movimiento diario',
+          asignadoA: compPrevioVigente ? prev.asignadoA : '',
+          asignadoHasta: compPrevioVigente ? prev.fechaCompromiso : '',
+          asignadoDias: compPrevioVigente ? (prev.asignadoDias || 0) : 0,
+          fechaCompromiso: compPrevioVigente ? prev.fechaCompromiso : '',
+          montoCompromiso: compPrevioVigente ? (prev.montoCompromiso || 0) : 0,
+          montoAbonadoNube: 0,
+          avisoLocalizacion: '',
+          estatusNube: '',
+          etiquetaNube: '',
+          tel: (prev && prev.tel) || cliPrev.tel || '',
+          coords: (prev && prev.coords) || cliPrev.coords || '',
+          historialVisitas: (prev && prev.historialVisitas) ? prev.historialVisitas : [],
+          ultimaActualizacion: fechaProceso
+        };
+      });
+
+      // Si un cliente ya no aparece en el archivo de inicio de semana: actualizar saldo total, semanas de atraso y pago atrasado a 0, conservando el registro
+      Object.keys(liderCarteraOculta).forEach(cuPrev => {
+        if (!cusPresentesEnArchivo.has(cuPrev)) {
+          const reg = liderCarteraOculta[cuPrev];
+          if (reg.semanasAtraso > 0 || reg.pagoRequerido > 0 || reg.saldoCuenta > 0) {
+            bajoAtraso++;
+            quitadosDelListado++;
+          }
+          reg.semanasAtraso = 0;
+          reg.saldoCuenta = 0;
+          reg.pagoRequerido = 0;
+          reg.semanasBaseSemana = 0;
+          reg.saldoCuentaBaseSemana = 0;
+          reg.pagoReqBaseSemana = 0;
+          reg.esPaseOficial = false;
+          reg.liquidadaEnSemana = false;
+          reg.quitadaInicioSemana = true;
+          reg.estatusSemanal = 'Quitado del listado semanal';
+          reg.estatusDiario = 'Sin movimiento diario';
+          reg.asignadoA = '';
+          reg.asignadoHasta = '';
+          reg.asignadoDias = 0;
+          reg.ultimaActualizacion = fechaProceso;
         }
       });
 
-      if (habiaSemanaAnterior) {
-        Object.keys(liderCarteraOculta).forEach(cuPrev => {
-          if (!nuevaCarteraOculta[cuPrev] && liderCarteraOculta[cuPrev].semanasAtraso > 0) {
-            bajoAtraso++;
-          }
-        });
-      }
-
-      liderCarteraOculta = nuevaCarteraOculta;
       seleccionCUsLider.clear();
       localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
       localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
 
       subirBaseLiderANube(false);
 
+      const activasCount = Object.values(liderCarteraOculta).filter(x => x.semanasAtraso > 0 || x.pagoRequerido > 0 || x.saldoCuenta > 0).length;
+
       let htmlResumen = `
         <div style="background:#141416; border:1px solid #2c2c2e; border-radius:8px; padding:10px; line-height:1.55;">
           <div style="color:#75b798; font-weight:bold;">✅ Listado Maestro procesado (${fechaProceso})</div>
           <div>• Clientes nuevos agregados: <b>${clientesNuevos}</b></div>
-          <div>• Clientes ya existentes conservados: <b>${clientesYaExistentes}</b></div>
-          <div>• Cartera oculta actualizada (Col K, M, P): <b>${Object.keys(liderCarteraOculta).length}</b> cuentas</div>
+          <div>• Clientes ya existentes actualizados: <b>${clientesYaExistentes}</b></div>
+          <div>• Cuentas activas en cartera: <b>${activasCount}</b></div>
+          <div>• Quitados del listado (puestos en 0): <b>${quitadosDelListado}</b></div>
       `;
 
       if (habiaSemanaAnterior) {
@@ -2253,20 +2427,24 @@
     });
   });
 
-  document.getElementById('inputExcelLiderDiario').addEventListener('change', function(e) {
+  // ------------------------------------------
+  // 2. ACTUALIZACIÓN DE PASE (CUENTAS PENALIZADAS DE PASE EN LA SEMANA)
+  // ------------------------------------------
+  document.getElementById('inputExcelLiderPase').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file || !esLider()) return;
 
     leerMatrizExcel(file, function(matriz) {
       let clientesNuevos = 0;
-      let realizaronAbono = 0;
-      let sinAbono = 0;
-      let ganoSemanaAtraso = 0;
+      let cuentasPaseActualizadas = 0;
+      let cuentasPaseQuitadas = 0;
       const fechaProceso = hoyISO();
+      const cusEnArchivoPase = new Set();
 
       matriz.forEach(fila => {
         const item = extraerFilaLider(fila);
         if (!item) return;
+        cusEnArchivoPase.add(item.cu);
 
         if (!liderClientesOcultos[item.cu]) {
           liderClientesOcultos[item.cu] = {
@@ -2281,33 +2459,187 @@
             fechaAlta: fechaProceso
           };
           clientesNuevos++;
-        } else if (!liderClientesOcultos[item.cu].zona && item.zona) {
-          liderClientesOcultos[item.cu].zona = item.zona;
+        } else {
+          if (item.zona) liderClientesOcultos[item.cu].zona = item.zona;
+          if (item.nombre) liderClientesOcultos[item.cu].nombre = item.nombre;
+          if (item.dir) liderClientesOcultos[item.cu].dir = item.dir;
+          if (item.diaPago) liderClientesOcultos[item.cu].diaPago = item.diaPago;
+        }
+
+        const prev = liderCarteraOculta[item.cu];
+        const cliPrev = liderClientesOcultos[item.cu] || {};
+        const saPase = item.semanasAtraso > 0 ? item.semanasAtraso : 6;
+
+        if (prev) {
+          prev.semanasAtraso = saPase;
+          prev.saldoCuenta = item.saldoCuenta;
+          prev.pagoRequerido = item.pagoRequerido;
+          prev.semanasBaseSemana = 6;
+          if (!prev.saldoCuentaBaseSemana || prev.saldoCuentaBaseSemana <= 0) {
+            prev.saldoCuentaBaseSemana = item.saldoCuenta;
+          }
+          if (!prev.pagoReqBaseSemana || prev.pagoReqBaseSemana <= 0) {
+            prev.pagoReqBaseSemana = item.pagoRequerido;
+          }
+          prev.esPaseOficial = true;
+          prev.liquidadaEnSemana = false;
+          prev.quitadaInicioSemana = false;
+          prev.estatusSemanal = 'Cuenta de Pase (6 SA)';
+          prev.ultimaActualizacion = fechaProceso;
+        } else {
+          liderCarteraOculta[item.cu] = {
+            cu: item.cu,
+            semanasAtraso: saPase,
+            saldoCuenta: item.saldoCuenta,
+            pagoRequerido: item.pagoRequerido,
+            semanasBaseSemana: 6,
+            saldoCuentaBaseSemana: item.saldoCuenta,
+            pagoReqBaseSemana: item.pagoRequerido,
+            esPaseOficial: true,
+            liquidadaEnSemana: false,
+            quitadaInicioSemana: false,
+            estatusSemanal: 'Cuenta de Pase (6 SA)',
+            estatusDiario: 'Sin movimiento diario',
+            asignadoA: '',
+            asignadoHasta: '',
+            asignadoDias: 0,
+            fechaCompromiso: '',
+            montoCompromiso: 0,
+            montoAbonadoNube: 0,
+            avisoLocalizacion: '',
+            estatusNube: '',
+            etiquetaNube: '',
+            tel: cliPrev.tel || '',
+            coords: cliPrev.coords || '',
+            historialVisitas: [],
+            ultimaActualizacion: fechaProceso
+          };
+        }
+        cuentasPaseActualizadas++;
+      });
+
+      // Dejar en la cubeta de 6 sem (pase) SOLO los clientes enviados en este archivo; si alguno estaba antes en pase y ya no viene, poner en 0
+      Object.keys(liderCarteraOculta).forEach(cu => {
+        const reg = liderCarteraOculta[cu];
+        const estabaEnPase = reg.esPaseOficial || Number(reg.semanasBaseSemana) === 6;
+        if (estabaEnPase && !cusEnArchivoPase.has(cu)) {
+          reg.semanasAtraso = 0;
+          reg.saldoCuenta = 0;
+          reg.pagoRequerido = 0;
+          reg.semanasBaseSemana = 0;
+          reg.esPaseOficial = false;
+          reg.liquidadaEnSemana = false;
+          reg.quitadaInicioSemana = true;
+          reg.estatusSemanal = 'Quitado de lista de Pase';
+          reg.asignadoA = '';
+          reg.asignadoHasta = '';
+          reg.asignadoDias = 0;
+          reg.ultimaActualizacion = fechaProceso;
+          cuentasPaseQuitadas++;
+        }
+      });
+
+      seleccionCUsLider.clear();
+      localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
+      localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
+
+      subirBaseLiderANube(false);
+
+      const htmlResumen = `
+        <div style="background:#141416; border:1px solid #6f42c1; border-radius:8px; padding:10px; line-height:1.55;">
+          <div style="color:#d8bfff; font-weight:bold;">⚠️ Actualización de Pase procesada (${fechaProceso})</div>
+          <div>• Cuentas de Pase activas en cubeta 6 Sem: <b>${cuentasPaseActualizadas}</b></div>
+          <div>• Clientes nuevos agregados a base oculta: <b>${clientesNuevos}</b></div>
+          <div>• Cuentas de pase anteriores quitadas (puestas en 0): <b>${cuentasPaseQuitadas}</b></div>
+        </div>
+      `;
+
+      liderUltimoResumenPase = htmlResumen;
+      localStorage.setItem('app_lider_resumen_pase', htmlResumen);
+      document.getElementById('statusExcelLiderPase').innerHTML = htmlResumen;
+      actualizarResumenMenu();
+      e.target.value = '';
+    });
+  });
+
+  // ------------------------------------------
+  // 3. ACTUALIZACIÓN DIARIA DE CARTERA
+  // ------------------------------------------
+  document.getElementById('inputExcelLiderDiario').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file || !esLider()) return;
+
+    leerMatrizExcel(file, function(matriz) {
+      let clientesNuevos = 0;
+      let realizaronAbono = 0;
+      let sinAbono = 0;
+      let ganoSemanaAtraso = 0;
+      let liquidadasDesaparecidas = 0;
+      const fechaProceso = hoyISO();
+      const cusPresentesDiario = new Set();
+
+      matriz.forEach(fila => {
+        const item = extraerFilaLider(fila);
+        if (!item) return;
+        cusPresentesDiario.add(item.cu);
+
+        if (!liderClientesOcultos[item.cu]) {
+          liderClientesOcultos[item.cu] = {
+            zona: item.zona,
+            cu: item.cu,
+            nombre: item.nombre,
+            dir: item.dir,
+            tel: '',
+            coords: '',
+            planPago: item.planPago,
+            diaPago: item.diaPago,
+            fechaAlta: fechaProceso
+          };
+          clientesNuevos++;
+        } else {
+          if (item.zona) liderClientesOcultos[item.cu].zona = item.zona;
+          if (item.diaPago) liderClientesOcultos[item.cu].diaPago = item.diaPago;
         }
 
         const regCartera = liderCarteraOculta[item.cu];
         const cliPrev = liderClientesOcultos[item.cu] || {};
         if (regCartera) {
-          const diffPagoReq = Math.round((item.pagoRequerido - regCartera.pagoRequerido) * 100) / 100;
-          const diffSemanas = item.semanasAtraso - regCartera.semanasAtraso;
+          const prevPagoReq = Number(regCartera.pagoRequerido || 0);
+          const prevSemanas = Number(regCartera.semanasAtraso || 0);
+          const diffPagoReq = Math.round((item.pagoRequerido - prevPagoReq) * 100) / 100;
+          const diffSemanas = item.semanasAtraso - prevSemanas;
 
-          if (diffSemanas > 0) {
+          if (item.semanasAtraso === 0 && item.pagoRequerido === 0 && item.saldoCuenta === 0 && (prevPagoReq > 0 || Number(regCartera.saldoCuenta || 0) > 0)) {
+            regCartera.estatusDiario = 'Liquidada';
+            regCartera.liquidadaEnSemana = true;
+            liquidadasDesaparecidas++;
+          } else if (diffSemanas > 0) {
             regCartera.estatusDiario = `Ganó +${diffSemanas} sem de atraso (${item.semanasAtraso} SA)`;
+            regCartera.liquidadaEnSemana = false;
             ganoSemanaAtraso++;
-          } else if (diffPagoReq < -0.5 || (regCartera.pagoRequerido > 0 && item.pagoRequerido === 0)) {
-            const montoAbonadoEst = Math.max(0, Math.round((regCartera.pagoRequerido - item.pagoRequerido) * 100) / 100);
+          } else if (diffPagoReq < -0.5 || (prevPagoReq > 0 && item.pagoRequerido === 0)) {
+            const montoAbonadoEst = Math.max(0, Math.round((prevPagoReq - item.pagoRequerido) * 100) / 100);
             regCartera.estatusDiario = item.pagoRequerido === 0
-              ? `Liquidó atraso (-$${montoAbonadoEst.toLocaleString('es-MX')})`
+              ? `Normalizada / sin atraso (-$${montoAbonadoEst.toLocaleString('es-MX')})`
               : `Realizó abono (-$${montoAbonadoEst.toLocaleString('es-MX')})`;
+            regCartera.liquidadaEnSemana = false;
             realizaronAbono++;
           } else {
             regCartera.estatusDiario = 'Sin abono (mismo atraso)';
             sinAbono++;
           }
 
+          if (!regCartera.saldoCuentaBaseSemana && item.saldoCuenta > 0) {
+            regCartera.saldoCuentaBaseSemana = item.saldoCuenta;
+          }
+          if (!regCartera.pagoReqBaseSemana && item.pagoRequerido > 0) {
+            regCartera.pagoReqBaseSemana = item.pagoRequerido;
+          }
+
           regCartera.semanasAtraso = item.semanasAtraso;
           regCartera.saldoCuenta = item.saldoCuenta;
           regCartera.pagoRequerido = item.pagoRequerido;
+          regCartera.quitadaInicioSemana = false;
           regCartera.ultimaActualizacion = fechaProceso;
         } else if (item.semanasAtraso > 0 || item.pagoRequerido > 0 || item.saldoCuenta > 0) {
           sinAbono++;
@@ -2317,7 +2649,11 @@
             saldoCuenta: item.saldoCuenta,
             pagoRequerido: item.pagoRequerido,
             semanasBaseSemana: item.semanasAtraso,
+            saldoCuentaBaseSemana: item.saldoCuenta,
             pagoReqBaseSemana: item.pagoRequerido,
+            esPaseOficial: item.semanasAtraso === 6,
+            liquidadaEnSemana: false,
+            quitadaInicioSemana: false,
             estatusSemanal: 'Ingreso intersemanal',
             estatusDiario: 'Sin abono (nuevo en actualización)',
             asignadoA: '',
@@ -2337,6 +2673,26 @@
         }
       });
 
+      // Si un cliente desaparece en alguna actualización de los días de la semana:
+      // se considera LIQUIDADA, por lo que actualiza a 0 el saldo total, semanas atrasadas y saldo atrasado
+      if (cusPresentesDiario.size > 0) {
+        Object.keys(liderCarteraOculta).forEach(cu => {
+          if (!cusPresentesDiario.has(cu)) {
+            const reg = liderCarteraOculta[cu];
+            const teniaSaldoActivo = Number(reg.saldoCuenta || 0) > 0 || Number(reg.pagoRequerido || 0) > 0 || Number(reg.semanasAtraso || 0) > 0;
+            if (teniaSaldoActivo) {
+              reg.semanasAtraso = 0;
+              reg.saldoCuenta = 0;
+              reg.pagoRequerido = 0;
+              reg.liquidadaEnSemana = true;
+              reg.estatusDiario = 'Liquidada (desapareció en actualización diaria)';
+              reg.ultimaActualizacion = fechaProceso;
+              liquidadasDesaparecidas++;
+            }
+          }
+        });
+      }
+
       localStorage.setItem('app_lider_clientes_ocultos', JSON.stringify(liderClientesOcultos));
       localStorage.setItem('app_lider_cartera_oculta', JSON.stringify(liderCarteraOculta));
 
@@ -2347,7 +2703,8 @@
           <div style="color:#75b798; font-weight:bold;">✅ Actualización Diaria procesada (${fechaProceso})</div>
           <div>• Clientes nuevos agregados a base oculta: <b>${clientesNuevos}</b></div>
           <hr style="border-color:#2c2c2e; margin:8px 0;">
-          <div style="color:#6ea8fe; font-weight:bold;">📊 Clasificación del día (antes de actualizar Col K, M, P):</div>
+          <div style="color:#6ea8fe; font-weight:bold;">📊 Clasificación del día (priorizando última carga):</div>
+          <div>• Liquidadas (desaparecieron / saldo $0): <b style="color:#0dcaf0;">${liquidadasDesaparecidas}</b></div>
           <div>• Realizaron abono (bajó Col P): <b style="color:#75b798;">${realizaronAbono}</b></div>
           <div>• No han realizado abono: <b style="color:#ffc107;">${sinAbono}</b></div>
           <div>• Ganaron 1 semana más de atraso (Col K): <b style="color:#ff858f;">${ganoSemanaAtraso}</b></div>
@@ -2369,7 +2726,7 @@
     '3': { titulo: 'Cubeta: 3 Semanas', desc: 'Cuentas de 3 SA al inicio de semana' },
     '4': { titulo: 'Cubeta: 4 Semanas', desc: 'Cuentas de 4 SA al inicio de semana' },
     '5': { titulo: 'Cubeta: 5 Semanas', desc: 'Cuentas de 5 SA al inicio de semana' },
-    '6': { titulo: 'Cubeta: 6 Semanas (CUENTAS DE PASE)', desc: '⚠️ Cuentas de pase (6 SA inicio de semana)' },
+    '6': { titulo: 'Cubeta: 6 Semanas (CUENTAS DE PASE)', desc: '⚠️ Cuentas actualizadas en listado de Pase' },
     'contingencia': { titulo: 'Cubeta: Contingencia (7 a 9 Semanas)', desc: 'Cuentas de 7 a 9 SA al inicio de semana' },
     'sinabono': { titulo: 'Cubeta: Cuentas Sin Abono', desc: 'Clasificadas sin abono en actualización diaria' }
   };
@@ -2389,6 +2746,11 @@
         diaPago: cli.diaPago || 'N/D',
         planPago: cli.planPago || '',
         saBase: saBase,
+        esPaseOficial: Boolean(reg.esPaseOficial || saBase === 6),
+        liquidadaEnSemana: Boolean(reg.liquidadaEnSemana),
+        quitadaInicioSemana: Boolean(reg.quitadaInicioSemana),
+        saldoCuentaBaseSemana: reg.saldoCuentaBaseSemana !== undefined ? Number(reg.saldoCuentaBaseSemana) : Number(reg.saldoCuenta || 0),
+        pagoReqBaseSemana: reg.pagoReqBaseSemana !== undefined ? Number(reg.pagoReqBaseSemana) : Number(reg.pagoRequerido || 0),
         asignadoA: reg.asignadoA || '',
         asignadoHasta: reg.asignadoHasta || '',
         asignadoDias: reg.asignadoDias || 0,
@@ -2404,11 +2766,11 @@
   }
 
   function perteneceACubetaLider(cuenta, cubeta) {
-    if (cubeta === '3') return cuenta.saBase === 3;
-    if (cubeta === '4') return cuenta.saBase === 4;
-    if (cubeta === '5') return cuenta.saBase === 5;
-    if (cubeta === '6') return cuenta.saBase === 6;
-    if (cubeta === 'contingencia') return cuenta.saBase >= 7 && cuenta.saBase <= 9;
+    if (cubeta === '3') return cuenta.saBase === 3 && !cuenta.esPaseOficial;
+    if (cubeta === '4') return cuenta.saBase === 4 && !cuenta.esPaseOficial;
+    if (cubeta === '5') return cuenta.saBase === 5 && !cuenta.esPaseOficial;
+    if (cubeta === '6') return Boolean(cuenta.esPaseOficial || cuenta.saBase === 6);
+    if (cubeta === 'contingencia') return cuenta.saBase >= 7 && cuenta.saBase <= 9 && !cuenta.esPaseOficial;
     if (cubeta === 'sinabono') {
       return String(cuenta.estatusDiario || '').toLowerCase().startsWith('sin abono');
     }
@@ -2417,6 +2779,7 @@
 
   function esElegibleParaAsignacionLider(cuenta, hoyStr) {
     const hoy = hoyStr || hoyISO();
+    if (cuenta.quitadaInicioSemana) return false;
     if (estaNormalizadaCuentaLider(cuenta)) return false;
     if (tieneCompromisoVigenteCuenta(cuenta, hoy)) return false;
     return true;
@@ -2552,7 +2915,7 @@
 
     cont.innerHTML = visibles.map(c => {
       const marcada = seleccionCUsLider.has(c.cu);
-      const esPase = c.saBase === 6;
+      const esPase = c.esPaseOficial || c.saBase === 6;
       const badgePase = esPase ? '<span class="tag tag-pase">⚠️ PASE (6 SA)</span>' : `<span class="tag tag-sa">${c.saBase} SA</span>`;
       const vigTexto = c.asignadoHasta ? ` (${c.asignadoDias ? c.asignadoDias + 'd · ' : ''}hasta ${c.asignadoHasta})` : '';
       const badgeAsig = c.asignadoA
@@ -2598,22 +2961,29 @@
   }
 
   // ==========================================
-  // INDICADORES -> SEGUIMIENTO SEMANAL (ÚNICAMENTE CON VISITA EN SEMANA EN CURSO)
+  // INDICADORES -> SEGUIMIENTO SEMANAL
+  // (SI Y SOLO SI HAYAN SIDO GESTIONADAS O TENGAN REGISTRO DE VISITA, INCLUSO ABONOS Y NORMALIZADAS)
   // ==========================================
-  function cuentaRecibioVisitaSemanaEnCurso(cuenta, lunesSemanaStr) {
+  function cuentaTieneGestionOVisitaSemana(cuenta, lunesSemanaStr) {
     const lunes = lunesSemanaStr || obtenerLunesSemanaISO(hoyISO());
-    if (!Array.isArray(cuenta.historialVisitas) || cuenta.historialVisitas.length === 0) {
-      return false;
-    }
-    return cuenta.historialVisitas.some(v => {
+    const tieneVisitaSem = Array.isArray(cuenta.historialVisitas) && cuenta.historialVisitas.some(v => {
       const f = String(v.fecha || '').slice(0, 10);
       return /^\d{4}-\d{2}-\d{2}$/.test(f) && f >= lunes;
     });
+    if (tieneVisitaSem) return true;
+
+    const fechaAct = String(cuenta.fechaActualizacionNube || '').slice(0, 10);
+    const estNube = String(cuenta.estatusNube || '').trim();
+    const etiqNube = String(cuenta.etiquetaNube || '').trim();
+    const gestionadaNube = (/^\d{4}-\d{2}-\d{2}$/.test(fechaAct) && fechaAct >= lunes) &&
+      ((estNube && estNube !== 'Pendiente') || (etiqNube && !etiqNube.endsWith('SA')) || Number(cuenta.montoAbonadoNube || 0) > 0 || Boolean(cuenta.fechaCompromiso) || Boolean(cuenta.avisoLocalizacion));
+
+    return gestionadaNube;
   }
 
   function obtenerCuentasVisitadasSemanaActual() {
     const lunes = obtenerLunesSemanaISO(hoyISO());
-    return obtenerUniversoCuentasLider().filter(c => cuentaRecibioVisitaSemanaEnCurso(c, lunes));
+    return obtenerUniversoCuentasLider().filter(c => cuentaTieneGestionOVisitaSemana(c, lunes));
   }
 
   function cambiarCubetaSeguimiento(cubeta) {
@@ -2630,14 +3000,14 @@
   function renderSeguimientoLider() {
     const lunes = obtenerLunesSemanaISO(hoyISO());
     const descSemEl = document.getElementById('descSemanaSegActiva');
-    if (descSemEl) descSemEl.textContent = `Visitadas desde ${lunes}`;
+    if (descSemEl) descSemEl.textContent = `Gestionadas / visitadas desde ${lunes}`;
 
     const visitadas = obtenerCuentasVisitadasSemanaActual();
     const claves = ['3', '4', '5', '6', 'contingencia', 'sinabono'];
     claves.forEach(c => {
       const total = visitadas.filter(item => perteneceACubetaLider(item, c)).length;
       const el = document.getElementById('cntSegCubeta_' + c);
-      if (el) el.textContent = total + ' vis.';
+      if (el) el.textContent = total + ' gest.';
     });
 
     const selZona = document.getElementById('filtroZonaSegLider');
@@ -2686,16 +3056,16 @@
     if (!cont) return;
 
     if (filtradas.length === 0) {
-      cont.innerHTML = '<div class="card"><p style="color:#888; margin:0; text-align:center;">No hay cuentas visitadas en esta cubeta durante la semana en curso.</p></div>';
+      cont.innerHTML = '<div class="card"><p style="color:#888; margin:0; text-align:center;">No hay cuentas gestionadas o visitadas en esta cubeta durante la semana en curso.</p></div>';
       return;
     }
 
     cont.innerHTML = filtradas.map(c => {
-      const esPase = c.saBase === 6;
+      const esPase = c.esPaseOficial || c.saBase === 6;
       const normalizada = estaNormalizadaCuentaLider(c);
       const compVigente = tieneCompromisoVigenteCuenta(c);
 
-      let badgeEstado = '<span class="tag tag-info">Visitada</span>';
+      let badgeEstado = '<span class="tag tag-info">Gestionada</span>';
       if (normalizada) {
         badgeEstado = '<span class="tag tag-ok">✅ Normalizada / Liquidada</span>';
       } else if (compVigente) {
@@ -2707,7 +3077,7 @@
       const badgePase = esPase ? '<span class="tag tag-pase">⚠️ PASE</span>' : `<span class="tag tag-sa">${c.saBase} SA</span>`;
       const visitasSemana = (c.historialVisitas || []).filter(v => String(v.fecha || '').slice(0, 10) >= lunes);
 
-      const bloqueVisitas = `
+      const bloqueVisitas = visitasSemana.length > 0 ? `
         <div class="hist-block" style="margin-top:8px; padding:8px;">
           <div style="font-size:0.76rem; color:#6ea8fe; font-weight:bold; margin-bottom:4px;">📋 Visitas y Abonos de la Semana (${visitasSemana.length}):</div>
           ${visitasSemana.map(h => `
@@ -2718,7 +3088,7 @@
             </div>
           `).join('')}
         </div>
-      `;
+      ` : `<div style="font-size:0.78rem; color:#9ec5fe; margin-top:4px;">Última gestión registrada: <b>${c.estatusDiario || c.estatusNube || 'Gestionada'}</b></div>`;
 
       return `
         <div class="card ${esPase ? 'pase-card' : (compVigente ? 'esporadico' : '')}">
@@ -2743,6 +3113,601 @@
         </div>
       `;
     }).join('');
+  }
+
+  // ==========================================
+  // INDICADORES -> COMENTADO PASE Y DETALLES
+  // ==========================================
+  function normalizarDiaSemanaIndex(diaRaw) {
+    const s = String(diaRaw || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (!s) return null;
+    if (s.includes('lun') || s === '1') return 1;
+    if (s.includes('mar') || s === '2') return 2;
+    if (s.includes('mie') || s === '3') return 3;
+    if (s.includes('jue') || s === '4') return 4;
+    if (s.includes('vie') || s === '5') return 5;
+    if (s.includes('sab') || s === '6') return 6;
+    if (s.includes('dom') || s === '7' || s === '0') return 7;
+    return null;
+  }
+
+  function obtenerDiaSemanaHoy1a7() {
+    const d = new Date().getDay(); // 0=Dom, 1=Lun..6=Sab
+    return d === 0 ? 7 : d;
+  }
+
+  function toggleVistaDetallesPase() {
+    vistaDetallesPaseActiva = !vistaDetallesPaseActiva;
+    const boxPase = document.getElementById('contenedorLiderComentadoPase');
+    const boxDet = document.getElementById('contenedorLiderDetallesPase');
+    const btn = document.getElementById('btnToggleDetallesPase');
+
+    if (vistaDetallesPaseActiva) {
+      boxPase.style.display = 'none';
+      boxDet.style.display = 'block';
+      btn.textContent = '⚠️ Comentado Pase';
+      renderDetallesPaseLider();
+    } else {
+      boxPase.style.display = 'block';
+      boxDet.style.display = 'none';
+      btn.textContent = '📊 Detalles';
+      renderComentadoPaseLider();
+    }
+  }
+
+  function calcularMetricasComentadoPase() {
+    const universo = obtenerUniversoCuentasLider();
+    const cuentasPase = universo.filter(c => Boolean(c.esPaseOficial || c.saBase === 6));
+    const hoyDia = obtenerDiaSemanaHoy1a7();
+
+    // Saldo total de todas las cuentas de pase que se tengan en la semana
+    const totalCuentas = cuentasPase.length;
+    const totalSaldo = cuentasPase.reduce((acc, c) => {
+      const s = Number(c.saldoCuentaBaseSemana || c.saldoCuenta || 0);
+      return acc + s;
+    }, 0);
+
+    const recuperadoArr = [];
+    const liquidadasArr = [];
+    const regresosArr = [];
+    const riesgoTotalArr = [];
+    const riesgoDiaArr = [];
+
+    cuentasPase.forEach(c => {
+      const saldoRef = Number(c.saldoCuentaBaseSemana || c.saldoCuenta || 0);
+      const pagoReqAct = Number(c.pagoRequerido || 0);
+      const pagoReqBase = Number(c.pagoReqBaseSemana || 0);
+      const esLiquidada = Boolean(c.liquidadaEnSemana || (Number(c.saldoCuenta || 0) === 0 && saldoRef > 0 && String(c.estatusDiario || '').toLowerCase().includes('liquid')));
+      const esRecuperada = !esLiquidada && (pagoReqAct === 0 || Number(c.semanasAtraso || 0) === 0 || (pagoReqAct > 0 && Number(c.montoAbonadoNube || 0) >= pagoReqAct));
+      const esRegreso = !esLiquidada && !esRecuperada && pagoReqBase > 0 && (
+        (pagoReqAct > 0 && pagoReqAct < pagoReqBase - 0.5) ||
+        (Number(c.montoAbonadoNube || 0) > 0 && pagoReqAct - Number(c.montoAbonadoNube || 0) < pagoReqBase - 0.5)
+      );
+
+      if (esLiquidada) liquidadasArr.push(c);
+      if (esRecuperada) recuperadoArr.push(c);
+      if (esRegreso) regresosArr.push(c);
+
+      const diaPagoNum = normalizarDiaSemanaIndex(c.diaPago);
+      const pendienteDeRecuperar = !esLiquidada && !esRecuperada;
+      if (pendienteDeRecuperar && diaPagoNum !== null) {
+        if (diaPagoNum >= hoyDia && diaPagoNum <= 7) {
+          riesgoTotalArr.push(c);
+        }
+        if (diaPagoNum === hoyDia) {
+          riesgoDiaArr.push(c);
+        }
+      }
+    });
+
+    const setRecuperacionTotalCUs = new Set([
+      ...recuperadoArr.map(x => x.cu),
+      ...liquidadasArr.map(x => x.cu),
+      ...regresosArr.map(x => x.cu)
+    ]);
+
+    const recuperacionTotalArr = cuentasPase.filter(c => setRecuperacionTotalCUs.has(c.cu));
+    const paseCarteraArr = cuentasPase.filter(c => !setRecuperacionTotalCUs.has(c.cu));
+
+    const resumirGrupo = (arr) => {
+      const num = arr.length;
+      const saldo = arr.reduce((acc, c) => acc + Number(c.saldoCuentaBaseSemana || c.saldoCuenta || 0), 0);
+      const pct = totalSaldo > 0 ? ((saldo / totalSaldo) * 100) : 0;
+      return { num, saldo, pct };
+    };
+
+    return {
+      totalCuentas,
+      totalSaldo,
+      recuperado: resumirGrupo(recuperadoArr),
+      riesgoTotal: resumirGrupo(riesgoTotalArr),
+      riesgoDia: resumirGrupo(riesgoDiaArr),
+      liquidadas: resumirGrupo(liquidadasArr),
+      regresos: resumirGrupo(regresosArr),
+      recuperacionTotal: resumirGrupo(recuperacionTotalArr),
+      paseCartera: resumirGrupo(paseCarteraArr)
+    };
+  }
+
+  function construirTextoComentadoPase(m) {
+    return `*COMENTADO PASE — GCC PETO*
+` +
+           `📅 ${fechaLargaEspanol()}
+
+` +
+           `*Total Cuentas de Pase:* ${m.totalCuentas} ctas | ${formatearMoneda(m.totalSaldo)}
+
+` +
+           `• *Recuperado (normalizadas):* ${m.recuperado.num} ctas | ${formatearMoneda(m.recuperado.saldo)} (${m.recuperado.pct.toFixed(1)}%)
+` +
+           `• *Riesgo total (hoy a domingo):* ${m.riesgoTotal.num} ctas | ${formatearMoneda(m.riesgoTotal.saldo)} (${m.riesgoTotal.pct.toFixed(1)}%)
+` +
+           `• *Riesgo del día:* ${m.riesgoDia.num} ctas | ${formatearMoneda(m.riesgoDia.saldo)} (${m.riesgoDia.pct.toFixed(1)}%)
+` +
+           `• *Liquidadas:* ${m.liquidadas.num} ctas | ${formatearMoneda(m.liquidadas.saldo)} (${m.liquidadas.pct.toFixed(1)}%)
+` +
+           `• *Regresos:* ${m.regresos.num} ctas | ${formatearMoneda(m.regresos.saldo)} (${m.regresos.pct.toFixed(1)}%)
+
+` +
+           `✅ *Recuperación total:* ${m.recuperacionTotal.num} ctas | ${formatearMoneda(m.recuperacionTotal.saldo)} (${m.recuperacionTotal.pct.toFixed(1)}%)
+` +
+           `⚠️ *Pase de cartera:* ${m.paseCartera.num} ctas | ${formatearMoneda(m.paseCartera.saldo)} (${m.paseCartera.pct.toFixed(1)}%)`;
+  }
+
+  function renderComentadoPaseLider() {
+    const cont = document.getElementById('contenedorLiderComentadoPase');
+    if (!cont) return;
+    const m = calcularMetricasComentadoPase();
+
+    const filaRubro = (titulo, desc, datos, color) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #2a2a2e; gap:8px;">
+        <div style="flex:1;">
+          <div style="font-weight:bold; color:${color}; font-size:0.9rem;">${titulo}</div>
+          <div style="font-size:0.75rem; color:#999;">${desc}</div>
+        </div>
+        <div style="text-align:right; white-space:nowrap;">
+          <div style="font-weight:bold; font-size:0.9rem; color:#fff;">${datos.num} ctas · ${formatearMoneda(datos.saldo)}</div>
+          <div style="font-size:0.78rem; color:${color}; font-weight:bold;">${datos.pct.toFixed(1)}% del total</div>
+        </div>
+      </div>
+    `;
+
+    cont.innerHTML = `
+      <div class="card" style="border-left-color:#6f42c1;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.82rem; color:#d8bfff; font-weight:bold; text-transform:uppercase;">Total Cuentas de Pase en la Semana</span>
+          <span class="tag tag-pase">${m.totalCuentas} cuentas</span>
+        </div>
+        <div style="font-size:1.35rem; font-weight:bold; color:#fff; margin-top:4px;">
+          ${formatearMoneda(m.totalSaldo)}
+        </div>
+        <div style="font-size:0.75rem; color:#aaa; margin-top:2px;">
+          Cálculo actualizado al día: <b>${fechaLargaEspanol()}</b>
+        </div>
+      </div>
+
+      <div class="card" style="border-left-color:#0d6efd;">
+        ${filaRubro('Recuperado', 'Cuentas de pase con saldo atrasado en $0 (normalizadas)', m.recuperado, '#75b798')}
+        ${filaRubro('Riesgo total', 'Día de pago desde hoy hasta el cierre de semana (domingo)', m.riesgoTotal, '#ffc107')}
+        ${filaRubro('Riesgo del día', 'Cuentas de pase que vencen su pago el día de hoy', m.riesgoDia, '#fd7e14')}
+        ${filaRubro('Liquidadas', 'Tenían saldo al inicio y ya no aparecieron en actualización', m.liquidadas, '#0dcaf0')}
+        ${filaRubro('Regresos', 'Disminuyó su pago atrasado respecto al inicio de semana', m.regresos, '#9ec5fe')}
+
+        <div style="background:rgba(25,135,84,0.18); border:1px solid #198754; border-radius:8px; padding:10px; margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#75b798;">✅ Recuperación total</strong>
+            <strong style="color:#75b798;">${m.recuperacionTotal.num} ctas · ${formatearMoneda(m.recuperacionTotal.saldo)} (${m.recuperacionTotal.pct.toFixed(1)}%)</strong>
+          </div>
+          <div style="font-size:0.74rem; color:#bbb; margin-top:2px;">Suma de Recuperado + Liquidadas + Regresos</div>
+        </div>
+
+        <div style="background:rgba(220,53,69,0.18); border:1px solid #dc3545; border-radius:8px; padding:10px; margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#ff858f;">⚠️ Pase de cartera</strong>
+            <strong style="color:#ff858f;">${m.paseCartera.num} ctas · ${formatearMoneda(m.paseCartera.saldo)} (${m.paseCartera.pct.toFixed(1)}%)</strong>
+          </div>
+          <div style="font-size:0.74rem; color:#bbb; margin-top:2px;">Cuentas que no están en Recuperación total</div>
+        </div>
+
+        <button type="button" class="btn-copy" onclick="copiarReporteComentadoPase()">📋 Copiar Reporte Comentado Pase</button>
+      </div>
+    `;
+  }
+
+  function copiarReporteComentadoPase() {
+    const m = calcularMetricasComentadoPase();
+    const texto = construirTextoComentadoPase(m);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => alert('✅ Reporte Comentado Pase copiado.')).catch(() => copiarFallback(texto));
+    } else {
+      copiarFallback(texto);
+    }
+  }
+
+  function obtenerUltimaEtiquetaCuentaLider(c) {
+    if (Array.isArray(c.historialVisitas) && c.historialVisitas.length > 0) {
+      const ultima = String(c.historialVisitas[0].resultado || '').toLowerCase();
+      if (ultima.includes('cambio de domicilio')) return 'Cambio de domicilio';
+      if (ultima.includes('negativa de pago')) return 'Negativa de pago';
+      if (ultima.includes('insolvente')) return 'Insolvente';
+      if (ultima.includes('compromiso de pago')) return 'Compromiso de pago';
+    }
+    const et = String(c.etiquetaNube || '').toLowerCase();
+    if (et.includes('cambio de domicilio')) return 'Cambio de domicilio';
+    if (et.includes('negativa de pago')) return 'Negativa de pago';
+    if (et.includes('insolvente')) return 'Insolvente';
+    if (et.includes('compromiso de pago')) return 'Compromiso de pago';
+    if (c.fechaCompromiso) return 'Compromiso de pago';
+    return '';
+  }
+
+  function calcularDetallesEtiquetasGic() {
+    const lunes = obtenerLunesSemanaISO(hoyISO());
+    const universo = obtenerUniversoCuentasLider().filter(c => cuentaTieneGestionOVisitaSemana(c, lunes) || Boolean(obtenerUltimaEtiquetaCuentaLider(c)));
+
+    const categorias = {
+      'Cambio de domicilio': [],
+      'Negativa de pago': [],
+      'Insolvente': [],
+      'Compromiso de pago': []
+    };
+
+    universo.forEach(c => {
+      const cat = obtenerUltimaEtiquetaCuentaLider(c);
+      if (cat && categorias[cat]) {
+        categorias[cat].push(c);
+      }
+    });
+
+    const resumir = (arr) => ({
+      num: arr.length,
+      saldo: arr.reduce((acc, c) => acc + Number(c.saldoCuenta || c.saldoCuentaBaseSemana || 0), 0)
+    });
+
+    return {
+      cambioDomicilio: resumir(categorias['Cambio de domicilio']),
+      negativaPago: resumir(categorias['Negativa de pago']),
+      insolventes: resumir(categorias['Insolvente']),
+      compromisosPago: resumir(categorias['Compromiso de pago'])
+    };
+  }
+
+  function construirTextoDetallesPase(d) {
+    return `*DETALLES DE GESTIÓN EN CAMPO — GCC PETO*
+` +
+           `📅 ${fechaLargaEspanol()}
+
+` +
+           `• *Cambios de domicilio:* ${d.cambioDomicilio.num} ctas | ${formatearMoneda(d.cambioDomicilio.saldo)}
+` +
+           `• *Negativas de pago:* ${d.negativaPago.num} ctas | ${formatearMoneda(d.negativaPago.saldo)}
+` +
+           `• *Insolventes:* ${d.insolventes.num} ctas | ${formatearMoneda(d.insolventes.saldo)}
+` +
+           `• *Compromisos de pago:* ${d.compromisosPago.num} ctas | ${formatearMoneda(d.compromisosPago.saldo)}`;
+  }
+
+  function renderDetallesPaseLider() {
+    const cont = document.getElementById('contenedorLiderDetallesPase');
+    if (!cont) return;
+    const d = calcularDetallesEtiquetasGic();
+
+    const filaDet = (icono, titulo, datos, color) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid #2a2a2e; gap:8px;">
+        <div style="font-weight:bold; color:${color}; font-size:0.94rem;">${icono} ${titulo}</div>
+        <div style="text-align:right; white-space:nowrap;">
+          <div style="font-weight:bold; color:#fff; font-size:0.94rem;">${datos.num} cuentas</div>
+          <div style="font-size:0.82rem; color:${color}; font-weight:bold;">Saldo total: ${formatearMoneda(datos.saldo)}</div>
+        </div>
+      </div>
+    `;
+
+    cont.innerHTML = `
+      <div class="card" style="border-left-color:#ffc107;">
+        <h4 style="margin:0 0 6px; color:#ffc107;">📊 Detalles por Resultado de Visita (GIC)</h4>
+        <p style="font-size:0.78rem; color:#aaa; margin:0 0 8px;">Conteo de cuentas y saldo total acumulado según etiquetas registradas en campo:</p>
+        ${filaDet('🏠', 'Cambios de domicilio', d.cambioDomicilio, '#0dcaf0')}
+        ${filaDet('🚫', 'Negativas de pago', d.negativaPago, '#ff858f')}
+        ${filaDet('📉', 'Insolventes', d.insolventes, '#fd7e14')}
+        ${filaDet('🤝', 'Compromisos de pago', d.compromisosPago, '#75b798')}
+
+        <button type="button" class="btn-copy" onclick="copiarReporteDetallesPase()">📋 Copiar Reporte de Detalles</button>
+      </div>
+    `;
+  }
+
+  function copiarReporteDetallesPase() {
+    const d = calcularDetallesEtiquetasGic();
+    const texto = construirTextoDetallesPase(d);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => alert('✅ Reporte de Detalles copiado.')).catch(() => copiarFallback(texto));
+    } else {
+      copiarFallback(texto);
+    }
+  }
+
+  // ==========================================
+  // REPORTES DIARIOS DEL LÍDER (923512)
+  // ==========================================
+  let liderReportesState = JSON.parse(localStorage.getItem('app_lider_reportes_state') || 'null') || {
+    reqTotal: '',
+    meta: '',
+    real: '',
+    region: 'Cancún 3',
+    gcc: 'Peto',
+    plantillaTotal: '',
+    descanso: '',
+    ausentismo: '',
+    vacaciones: '',
+    incapacidad: '',
+    vacante: '',
+    capacitacion: '',
+    totalGicsCorte: String(liderGicsLista.length),
+    gicsCorte: {}
+  };
+
+  function cambiarSubReporteLider(sub) {
+    document.querySelectorAll('#view-lider-reportes .rep-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#view-lider-reportes .rep-subview').forEach(v => v.classList.remove('active'));
+
+    if (sub === 'apertura') document.getElementById('tabLiderRepApertura').classList.add('active');
+    if (sub === 'asistencia') document.getElementById('tabLiderRepAsistencia').classList.add('active');
+    if (sub === 'corte') document.getElementById('tabLiderRepCorte').classList.add('active');
+
+    document.getElementById('subrep-lider-' + sub).classList.add('active');
+    recalcularReportesLider();
+  }
+
+  function renderListaInputsGicsCorteLider() {
+    const cont = document.getElementById('listaInputsGicsCorteLider');
+    if (!cont) return;
+    if (!liderReportesState.gicsCorte) liderReportesState.gicsCorte = {};
+
+    cont.innerHTML = liderGicsLista.map((gic, idx) => {
+      const reg = liderReportesState.gicsCorte[gic] || {};
+      return `
+        <div class="hist-block" style="margin-top:8px; border-left:3px solid #0d6efd;">
+          <div style="font-weight:bold; color:#6ea8fe; font-size:0.88rem; margin-bottom:6px;">
+            ${idx + 1}. 👤 ${gic}
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+            <div>
+              <span style="font-size:0.72rem; color:#bbb;">Mis. Realizadas</span>
+              <input type="number" min="0" placeholder="0" value="${reg.misReal || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 'misReal', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+            <div>
+              <span style="font-size:0.72rem; color:#bbb;">Mis. Efectivas</span>
+              <input type="number" min="0" placeholder="0" value="${reg.misEfec || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 'misEfec', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+            <div>
+              <span style="font-size:0.72rem; color:#75b798;">Cobranza ($)</span>
+              <input type="number" min="0" step="0.01" placeholder="0" value="${reg.cobranza || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 'cobranza', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+          </div>
+          <div style="font-size:0.73rem; color:#ffc107; font-weight:bold; margin-top:6px;">Cuentas de 3 semanas:</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+            <div>
+              <span style="font-size:0.7rem; color:#aaa;">Mis. Realiz.</span>
+              <input type="number" min="0" placeholder="0" value="${reg.s3Real || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 's3Real', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+            <div>
+              <span style="font-size:0.7rem; color:#aaa;">Mis. Cobrad.</span>
+              <input type="number" min="0" placeholder="0" value="${reg.s3Cob || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 's3Cob', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+            <div>
+              <span style="font-size:0.7rem; color:#aaa;">Normaliz.</span>
+              <input type="number" min="0" placeholder="0" value="${reg.s3Norm || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 's3Norm', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px;">
+            <div>
+              <span style="font-size:0.7rem; color:#aaa;">Saldo Recuperado ($)</span>
+              <input type="number" min="0" step="0.01" placeholder="0" value="${reg.s3Saldo || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 's3Saldo', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+            <div>
+              <span style="font-size:0.7rem; color:#aaa;">Monto Cobrado ($)</span>
+              <input type="number" min="0" step="0.01" placeholder="0" value="${reg.s3Monto || ''}" oninput="actualizarCampoGicCorteLider('${gic.replace(/'/g, "\'")}', 's3Monto', this.value)" style="margin:2px 0; padding:7px;" />
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function actualizarCampoGicCorteLider(gic, campo, valor) {
+    if (!liderReportesState.gicsCorte) liderReportesState.gicsCorte = {};
+    if (!liderReportesState.gicsCorte[gic]) liderReportesState.gicsCorte[gic] = {};
+    liderReportesState.gicsCorte[gic][campo] = valor;
+    recalcularReportesLider();
+  }
+
+  function limpiarDatosCorteLider() {
+    if (!confirm('¿Limpiar los datos capturados de los GICs en Corte de Cobranza?')) return;
+    liderReportesState.gicsCorte = {};
+    liderReportesState.totalGicsCorte = String(liderGicsLista.length);
+    localStorage.setItem('app_lider_reportes_state', JSON.stringify(liderReportesState));
+    renderListaInputsGicsCorteLider();
+    const totEl = document.getElementById('lid_corte_total_gics');
+    if (totEl) totEl.value = liderReportesState.totalGicsCorte;
+    recalcularReportesLider();
+  }
+
+  function cargarEstadoReportesLider() {
+    const reqEl = document.getElementById('lid_ap_req_total');
+    if (!reqEl) return;
+    reqEl.value = liderReportesState.reqTotal || '';
+    document.getElementById('lid_ap_meta').value = liderReportesState.meta || '';
+    document.getElementById('lid_ap_real').value = liderReportesState.real || '';
+
+    document.getElementById('lid_asist_region').value = liderReportesState.region !== undefined ? liderReportesState.region : 'Cancún 3';
+    document.getElementById('lid_asist_gcc').value = liderReportesState.gcc !== undefined ? liderReportesState.gcc : 'Peto';
+    document.getElementById('lid_asist_total').value = liderReportesState.plantillaTotal || '';
+    document.getElementById('lid_asist_descanso').value = liderReportesState.descanso || '';
+    document.getElementById('lid_asist_ausentismo').value = liderReportesState.ausentismo || '';
+    document.getElementById('lid_asist_vacaciones').value = liderReportesState.vacaciones || '';
+    document.getElementById('lid_asist_incapacidad').value = liderReportesState.incapacidad || '';
+    document.getElementById('lid_asist_vacante').value = liderReportesState.vacante || '';
+    document.getElementById('lid_asist_capacitacion').value = liderReportesState.capacitacion || '';
+
+    const totGicsEl = document.getElementById('lid_corte_total_gics');
+    if (totGicsEl) {
+      totGicsEl.value = liderReportesState.totalGicsCorte !== undefined && liderReportesState.totalGicsCorte !== ''
+        ? liderReportesState.totalGicsCorte
+        : String(liderGicsLista.length);
+    }
+    renderListaInputsGicsCorteLider();
+  }
+
+  function recalcularReportesLider() {
+    const reqEl = document.getElementById('lid_ap_req_total');
+    if (!reqEl) return;
+
+    // 1. Apertura
+    const reqTotal = reqEl.value;
+    const metaVal = parseFloat(document.getElementById('lid_ap_meta').value) || 0;
+    const realVal = parseFloat(document.getElementById('lid_ap_real').value) || 0;
+    const avancePct = metaVal > 0 ? ((realVal / metaVal) * 100) : 0;
+    document.getElementById('lid_ap_avance_pct').textContent = avancePct.toFixed(2) + '%';
+
+    // 2. Reporte de Apertura (Asistencia)
+    const region = document.getElementById('lid_asist_region').value;
+    const gcc = document.getElementById('lid_asist_gcc').value;
+    const pTotal = parseInt(document.getElementById('lid_asist_total').value, 10) || 0;
+    const pDesc = parseInt(document.getElementById('lid_asist_descanso').value, 10) || 0;
+    const pAus = parseInt(document.getElementById('lid_asist_ausentismo').value, 10) || 0;
+    const pVac = parseInt(document.getElementById('lid_asist_vacaciones').value, 10) || 0;
+    const pInc = parseInt(document.getElementById('lid_asist_incapacidad').value, 10) || 0;
+    const pVacante = parseInt(document.getElementById('lid_asist_vacante').value, 10) || 0;
+    const pCap = parseInt(document.getElementById('lid_asist_capacitacion').value, 10) || 0;
+    const pCampo = Math.max(0, pTotal - (pDesc + pAus + pVac + pInc + pVacante + pCap));
+
+    document.getElementById('lid_asist_campo_calc').textContent = pCampo;
+
+    const textoAsistencia =
+      `**REPORTE DE ASISTENCIA**
+
+` +
+      `**Región:** ${region.trim() || 'Cancún 3'}
+` +
+      `**Gcc:** ${gcc.trim() || 'Peto'}
+
+` +
+      `**PLANTILLA TOTAL:** ${pTotal}
+` +
+      `**DESCANSO:** ${pDesc}
+` +
+      `**AUSENTISMO:** ${pAus}
+` +
+      `**VACACIONES:** ${pVac}
+` +
+      `**INCAPACIDAD:** ${pInc}
+` +
+      `**VACANTE:** ${pVacante}
+` +
+      `**CAPACITACIÓN:** ${pCap}
+` +
+      `**PLANTILLA EN CAMPO:** ${pCampo}`;
+
+    document.getElementById('previewLiderAsistenciaTexto').textContent = textoAsistencia;
+
+    // 3. Corte de Cobranza
+    let sumMisReal = 0;
+    let sumMisEfec = 0;
+    let sumCobranza = 0;
+    let gicsSinCobranza = 0;
+    let sum3sReal = 0;
+    let sum3sCob = 0;
+    let sum3sNorm = 0;
+    let sum3sSaldo = 0;
+    let sum3sMonto = 0;
+
+    liderGicsLista.forEach(gic => {
+      const reg = (liderReportesState.gicsCorte && liderReportesState.gicsCorte[gic]) || {};
+      const cob = parseFloat(reg.cobranza) || 0;
+      sumMisReal += parseInt(reg.misReal, 10) || 0;
+      sumMisEfec += parseInt(reg.misEfec, 10) || 0;
+      sumCobranza += cob;
+      if (cob <= 0) gicsSinCobranza++;
+      sum3sReal += parseInt(reg.s3Real, 10) || 0;
+      sum3sCob += parseInt(reg.s3Cob, 10) || 0;
+      sum3sNorm += parseInt(reg.s3Norm, 10) || 0;
+      sum3sSaldo += parseFloat(reg.s3Saldo) || 0;
+      sum3sMonto += parseFloat(reg.s3Monto) || 0;
+    });
+
+    const ceroCalcEl = document.getElementById('lid_corte_cero_calc');
+    if (ceroCalcEl) ceroCalcEl.value = gicsSinCobranza;
+
+    const totalGicsInput = document.getElementById('lid_corte_total_gics');
+    const totalGicsVal = totalGicsInput && totalGicsInput.value !== ''
+      ? (parseInt(totalGicsInput.value, 10) || 0)
+      : liderGicsLista.length;
+
+    const textoCorte =
+      `**GCC PETO**
+
+` +
+      `**Reporte de tareas.**
+
+` +
+      `**Misiones Realizadas:** ${sumMisReal}
+` +
+      `Misiones Efectivas: ${sumMisEfec}
+` +
+      `Cobranza en Campo ${formatearMoneda(sumCobranza)}
+
+` +
+      `Gic con 0 cobranza en campo ${gicsSinCobranza}--${totalGicsVal}
+
+` +
+      `**Cuentas de 3 semanas**
+
+` +
+      `**Misiones Realizadas:** ${sum3sReal}
+` +
+      `**Misiones Cobradas:** ${sum3sCob}
+` +
+      `**Clientes normalizados:** ${sum3sNorm}
+` +
+      `**Saldo recuperado:** ${formatearMoneda(sum3sSaldo)}
+` +
+      `**Monto Cobrado:** ${formatearMoneda(sum3sMonto)}`;
+
+    document.getElementById('previewLiderCorteTexto').textContent = textoCorte;
+
+    liderReportesState = {
+      ...liderReportesState,
+      reqTotal: reqTotal,
+      meta: document.getElementById('lid_ap_meta').value,
+      real: document.getElementById('lid_ap_real').value,
+      region,
+      gcc,
+      plantillaTotal: document.getElementById('lid_asist_total').value,
+      descanso: document.getElementById('lid_asist_descanso').value,
+      ausentismo: document.getElementById('lid_asist_ausentismo').value,
+      vacaciones: document.getElementById('lid_asist_vacaciones').value,
+      incapacidad: document.getElementById('lid_asist_incapacidad').value,
+      vacante: document.getElementById('lid_asist_vacante').value,
+      capacitacion: document.getElementById('lid_asist_capacitacion').value,
+      totalGicsCorte: totalGicsInput ? totalGicsInput.value : String(liderGicsLista.length)
+    };
+    localStorage.setItem('app_lider_reportes_state', JSON.stringify(liderReportesState));
+  }
+
+  function copiarTextoReporteLider(tipo) {
+    let texto = '';
+    if (tipo === 'asistencia') {
+      texto = document.getElementById('previewLiderAsistenciaTexto').textContent;
+    } else if (tipo === 'corte') {
+      texto = document.getElementById('previewLiderCorteTexto').textContent;
+    }
+    if (!texto) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => alert('✅ Reporte copiado al portapapeles.')).catch(() => copiarFallback(texto));
+    } else {
+      copiarFallback(texto);
+    }
   }
 
   function abrirModalGicsLider() {
@@ -2911,8 +3876,11 @@
     renderAsignacionLider();
     actualizarResumenMenu();
 
-    const detalle = Object.entries(conteoPorGic).map(([g, n]) => `• ${g}: ${n} cuentas`).join('\n');
-    alert(`🎲 Reparto aleatorio completado por ${dias} día(s) (hasta ${fechaHasta}):\n\n${detalle}`);
+    const detalle = Object.entries(conteoPorGic).map(([g, n]) => `• ${g}: ${n} cuentas`).join('
+');
+    alert(`🎲 Reparto aleatorio completado por ${dias} día(s) (hasta ${fechaHasta}):
+
+${detalle}`);
   }
 
   function abrirResumenAsignacionesLider() {
@@ -2932,7 +3900,7 @@
 
     cont.innerHTML = Object.entries(porGic).map(([gic, lista]) => {
       const totalReq = lista.reduce((acc, x) => acc + (x.pagoRequerido || 0), 0);
-      const pases = lista.filter(x => x.saBase === 6).length;
+      const pases = lista.filter(x => x.esPaseOficial || x.saBase === 6).length;
       return `
         <div class="card" style="border-left-color:#198754;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2942,7 +3910,7 @@
           <div style="font-size:0.82rem; color:#ccc; margin-top:4px;">
             Req total: <b style="color:#75b798;">${formatearMoneda(totalReq)}</b> ${pases > 0 ? `| <span style="color:#d8bfff;">⚠️ ${pases} Pase</span>` : ''}
           </div>
-          <button type="button" class="btn-mini" style="margin-top:8px; width:100%;" onclick="copiarListaGicLider('${gic.replace(/'/g, "\\'")}')">📋 Copiar lista de ${gic}</button>
+          <button type="button" class="btn-mini" style="margin-top:8px; width:100%;" onclick="copiarListaGicLider('${gic.replace(/'/g, "\'")}')">📋 Copiar lista de ${gic}</button>
         </div>
       `;
     }).join('');
@@ -2953,11 +3921,18 @@
   function copiarListaGicLider(gic) {
     const lista = obtenerUniversoCuentasLider().filter(c => c.asignadoA === gic);
     if (lista.length === 0) return;
-    let texto = `🗺️ *RUTA ASIGNADA — ${gic}*\n📅 ${fechaLargaEspanol()}\nTotal: ${lista.length} cuentas\n\n`;
+    let texto = `🗺️ *RUTA ASIGNADA — ${gic}*
+📅 ${fechaLargaEspanol()}
+Total: ${lista.length} cuentas
+
+`;
     lista.forEach((c, idx) => {
-      const paseTxt = c.saBase === 6 ? ' [⚠️ PASE]' : '';
+      const paseTxt = (c.esPaseOficial || c.saBase === 6) ? ' [⚠️ PASE]' : '';
       const vigTxt = c.asignadoHasta ? ` | Vigencia hasta: ${c.asignadoHasta}` : '';
-      texto += `${idx + 1}. *${c.nombre}* (CU: ${c.cu})\n   ${c.saBase} SA${paseTxt} | Zona: ${c.zona} | Req: ${formatearMoneda(c.pagoRequerido)}${vigTxt}\n   📍 ${c.dir}\n`;
+      texto += `${idx + 1}. *${c.nombre}* (CU: ${c.cu})
+   ${c.saBase} SA${paseTxt} | Zona: ${c.zona} | Req: ${formatearMoneda(c.pagoRequerido)}${vigTxt}
+   📍 ${c.dir}
+`;
     });
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto).then(() => alert(`✅ Lista de ${gic} copiada.`)).catch(() => copiarFallback(texto));
@@ -3135,8 +4110,23 @@
       cargarEstadoClaridad();
       recalcularClaridad();
     }
+    if (vista === 'lider-reportes') {
+      cargarEstadoReportesLider();
+      recalcularReportesLider();
+    }
     if (vista === 'lider-seguimiento') {
       renderSeguimientoLider();
+      descargarGestionesDesdeNubeLider(false);
+    }
+    if (vista === 'lider-comentado-pase') {
+      vistaDetallesPaseActiva = false;
+      const boxPase = document.getElementById('contenedorLiderComentadoPase');
+      const boxDet = document.getElementById('contenedorLiderDetallesPase');
+      const btnDet = document.getElementById('btnToggleDetallesPase');
+      if (boxPase) boxPase.style.display = 'block';
+      if (boxDet) boxDet.style.display = 'none';
+      if (btnDet) btnDet.textContent = '📊 Detalles';
+      renderComentadoPaseLider();
       descargarGestionesDesdeNubeLider(false);
     }
     if (vista === 'lider-asignacion') {
@@ -3149,6 +4139,9 @@
     if (vista === 'lider-bd') {
       if (liderUltimoResumenSemanal) {
         document.getElementById('statusExcelLiderSemanal').innerHTML = liderUltimoResumenSemanal;
+      }
+      if (liderUltimoResumenPase) {
+        document.getElementById('statusExcelLiderPase').innerHTML = liderUltimoResumenPase;
       }
       if (liderUltimoResumenDiario) {
         document.getElementById('statusExcelLiderDiario').innerHTML = liderUltimoResumenDiario;
@@ -5487,7 +6480,7 @@
     document.getElementById('subPlanes').textContent = `${planes.filter(p => !p.liquidado).length} activos`;
     document.getElementById('subExcel').textContent = ultimaCargaExcel;
 
-    const totalBaseLider = Object.keys(liderCarteraOculta).length;
+    const totalBaseLider = Object.values(liderCarteraOculta).filter(x => Number(x.semanasAtraso || 0) > 0 || Number(x.pagoRequerido || 0) > 0 || Number(x.saldoCuenta || 0) > 0).length;
     const totalClientesLider = Object.keys(liderClientesOcultos).length;
     const totalAsignadasLider = Object.values(liderCarteraOculta).filter(x => x.asignadoA).length;
     const subLiderBD = document.getElementById('subLiderBD');
